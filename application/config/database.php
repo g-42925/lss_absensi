@@ -34,9 +34,9 @@ if (getenv('DB_HOST') !== false || strpos($host, 'sslip.io') !== false) {
 elseif (strpos($host, 'localhost') !== false || strpos($host, '127.0.0.1') !== false) {
   $db['default'] = array(
     'dsn' => '',
-    'hostname' => 'localhost',
+    'hostname' => 'lxfzep6nw6ka2zk7t6k0ieel:3306',
     'username' => 'root',
-    'password' => '',
+    'password' => 'lIHmHnWVjiB3wmKJ8o38uBKlrchmZsaoZ1c2scIUWomsE7M5PL6tBHS1OWCYsqyp',
     'database' => 'db_erp',
     'dbdriver' => 'mysqli',
     'dbprefix' => '',

@@ -345,7 +345,7 @@ WHERE b.pegawai_id = '100'
         return $data;
     }
 
-    public function getByFilter($tgl, $statt, $isRun, $filter){
+		  public function getByFilter($tgl, $statt, $isRun, $filter){
         $data = array();
         $today = Date('N');
         $serverDate = new DateTime();
@@ -377,12 +377,12 @@ WHERE b.pegawai_id = '100'
                 if($until){
                     $query = "SELECT a.company_id, a.pegawai_id as pid, a.division_id as division_id, a.nama_pegawai, a.tanggal_mulai_kerja, b.*, c.mulai_berlaku_tanggal, c.dari_hari_ke, c.is_day, c.pola_kerja_id FROM m_pegawai a
 							LEFT JOIN tx_absensi b ON a.pegawai_id=b.pegawai_id AND b.tanggal_absen between '$tgl' and '$until' AND b.is_pending='$statt' LEFT JOIN m_pegawai_pola c ON a.pegawai_id=c.pegawai_id AND c.is_selected='y'
-							WHERE a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key')";
+							WHERE a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key') AND (a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')";
                 }
                 else{
                     $query = "SELECT a.company_id, a.pegawai_id as pid, a.division_id as division_id, a.nama_pegawai, a.tanggal_mulai_kerja, b.*, c.mulai_berlaku_tanggal, c.dari_hari_ke, c.is_day, c.pola_kerja_id FROM m_pegawai a
 							LEFT JOIN tx_absensi b ON a.pegawai_id=b.pegawai_id AND b.tanggal_absen='$tgl' AND b.is_pending='$statt' LEFT JOIN m_pegawai_pola c ON a.pegawai_id=c.pegawai_id AND c.is_selected='y'
-							WHERE a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key')";
+							WHERE a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key') AND (a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')";
                 }
 
             }
@@ -391,24 +391,24 @@ WHERE b.pegawai_id = '100'
                     if($until){
                         $query = "SELECT a.company_id, a.pegawai_id as pid, a.division_id as division_id, a.nama_pegawai, a.tanggal_mulai_kerja, b.*, c.mulai_berlaku_tanggal, c.dari_hari_ke, c.is_day, c.pola_kerja_id FROM m_pegawai a
 							  LEFT JOIN tx_absensi b ON a.pegawai_id=b.pegawai_id AND b.tanggal_absen between '$tgl' and '$until' AND b.is_pending='$statt' LEFT JOIN m_pegawai_pola c ON a.pegawai_id=c.pegawai_id AND c.is_selected='y'
-							  WHERE b.isLate='1' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key')";
+							  WHERE b.isLate='1' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key') AND (a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')";
                     }
                     else{
                         $query = "SELECT a.company_id, a.pegawai_id as pid, a.division_id as division_id, a.nama_pegawai, a.tanggal_mulai_kerja, b.*, c.mulai_berlaku_tanggal, c.dari_hari_ke, c.is_day, c.pola_kerja_id FROM m_pegawai a
 							  LEFT JOIN tx_absensi b ON a.pegawai_id=b.pegawai_id AND b.tanggal_absen='$tgl' AND b.is_pending='$statt' LEFT JOIN m_pegawai_pola c ON a.pegawai_id=c.pegawai_id AND c.is_selected='y'
-							  WHERE b.isLate='1' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key')";
+							  WHERE b.isLate='1' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key') AND (a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')";
                     }
                 }
                 else {
                     if($until){
                         $query = "SELECT a.company_id, a.pegawai_id as pid, a.division_id as division_id, a.nama_pegawai, a.tanggal_mulai_kerja, b.*, c.mulai_berlaku_tanggal, c.dari_hari_ke, c.is_day, c.pola_kerja_id FROM m_pegawai a
 							  LEFT JOIN tx_absensi b ON a.pegawai_id=b.pegawai_id AND b.tanggal_absen between '$tgl' and '$until' AND b.is_pending='$statt' LEFT JOIN m_pegawai_pola c ON a.pegawai_id=c.pegawai_id AND c.is_selected='y'
-							  WHERE b.is_status='$status' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key')";
+							  WHERE b.is_status='$status' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key') AND (a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')";
                     }
                     else{
                         $query = "SELECT a.company_id, a.pegawai_id as pid, a.division_id as division_id, a.nama_pegawai, a.tanggal_mulai_kerja, b.*, c.mulai_berlaku_tanggal, c.dari_hari_ke, c.is_day, c.pola_kerja_id FROM m_pegawai a
 							  LEFT JOIN tx_absensi b ON a.pegawai_id=b.pegawai_id AND b.tanggal_absen='$tgl' AND b.is_pending='$statt' LEFT JOIN m_pegawai_pola c ON a.pegawai_id=c.pegawai_id AND c.is_selected='y'
-							  WHERE b.is_status='$status' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key')";
+							  WHERE b.is_status='$status' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key') AND (a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')";
                     }
                 }
 
@@ -419,12 +419,12 @@ WHERE b.pegawai_id = '100'
                 if($until){
                     $query = "SELECT a.company_id, a.pegawai_id as pid, a.division_id as division_id, a.nama_pegawai, a.tanggal_mulai_kerja, b.*, c.mulai_berlaku_tanggal, c.dari_hari_ke, c.is_day, c.pola_kerja_id FROM m_pegawai a
 							LEFT JOIN tx_absensi b ON a.pegawai_id=b.pegawai_id AND b.tanggal_absen between '$tgl' and '$until' AND b.is_pending='$statt' LEFT JOIN m_pegawai_pola c ON a.pegawai_id=c.pegawai_id AND c.is_selected='y'
-							WHERE a.division_id = '$div' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key')";
+							WHERE a.division_id = '$div' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key') AND (a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')";
                 }
                 else{
                     $query = "SELECT a.company_id, a.pegawai_id as pid, a.division_id as division_id, a.nama_pegawai, a.tanggal_mulai_kerja, b.*, c.mulai_berlaku_tanggal, c.dari_hari_ke, c.is_day, c.pola_kerja_id FROM m_pegawai a
 							LEFT JOIN tx_absensi b ON a.pegawai_id=b.pegawai_id AND b.tanggal_absen='$tgl' AND b.is_pending='$statt' LEFT JOIN m_pegawai_pola c ON a.pegawai_id=c.pegawai_id AND c.is_selected='y'
-							WHERE a.division_id = '$div' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key')";
+							WHERE a.division_id = '$div' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key') AND (a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')";
                 }
             }
             else {
@@ -432,24 +432,24 @@ WHERE b.pegawai_id = '100'
                     if($until){
                         $query = "SELECT a.company_id, a.pegawai_id as pid, a.division_id as division_id, a.nama_pegawai, a.tanggal_mulai_kerja, b.*, c.mulai_berlaku_tanggal, c.dari_hari_ke, c.is_day, c.pola_kerja_id FROM m_pegawai a
 						  	LEFT JOIN tx_absensi b ON a.pegawai_id=b.pegawai_id AND b.tanggal_absen between '$tgl' and '$until' AND b.is_pending='$statt' LEFT JOIN m_pegawai_pola c ON a.pegawai_id=c.pegawai_id AND c.is_selected='y'
-							  WHERE a.division_id = '$div' and b.isLate='1' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key')";
+							  WHERE a.division_id = '$div' and b.isLate='1' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key') AND (a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')";
                     }
                     else{
                         $query = "SELECT a.company_id, a.pegawai_id as pid, a.division_id as division_id, a.nama_pegawai, a.tanggal_mulai_kerja, b.*, c.mulai_berlaku_tanggal, c.dari_hari_ke, c.is_day, c.pola_kerja_id FROM m_pegawai a
 						  	LEFT JOIN tx_absensi b ON a.pegawai_id=b.pegawai_id AND b.tanggal_absen='$tgl' AND b.is_pending='$statt' LEFT JOIN m_pegawai_pola c ON a.pegawai_id=c.pegawai_id AND c.is_selected='y'
-							  WHERE a.division_id = '$div' and b.isLate='1' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key')";
+							  WHERE a.division_id = '$div' and b.isLate='1' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key') AND (a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')";
                     }
                 }
                 else {
                     if($until){
                         $query = "SELECT a.company_id, a.pegawai_id as pid, a.division_id as division_id, a.nama_pegawai, a.tanggal_mulai_kerja, b.*, c.mulai_berlaku_tanggal, c.dari_hari_ke, c.is_day, c.pola_kerja_id FROM m_pegawai a
 						  	LEFT JOIN tx_absensi b ON a.pegawai_id=b.pegawai_id AND b.tanggal_absen between '$tgl' and '$until' AND b.is_pending='$statt' LEFT JOIN m_pegawai_pola c ON a.pegawai_id=c.pegawai_id AND c.is_selected='y'
-							  WHERE a.division_id = '$div' and b.is_status='$status' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key')";
+							  WHERE a.division_id = '$div' and b.is_status='$status' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key') AND (a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')";
                     }
                     else{
                         $query = "SELECT a.company_id, a.pegawai_id as pid, a.division_id as division_id, a.nama_pegawai, a.tanggal_mulai_kerja, b.*, c.mulai_berlaku_tanggal, c.dari_hari_ke, c.is_day, c.pola_kerja_id FROM m_pegawai a
 						  	LEFT JOIN tx_absensi b ON a.pegawai_id=b.pegawai_id AND b.tanggal_absen='$tgl' AND b.is_pending='$statt' LEFT JOIN m_pegawai_pola c ON a.pegawai_id=c.pegawai_id AND c.is_selected='y'
-							  WHERE a.division_id = '$div' and b.is_status='$status' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key')";
+							  WHERE a.division_id = '$div' and b.is_status='$status' and a.company_id ='$companyId' and (a.nama_pegawai like '%$key%' or a.nik= '$key') AND (a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')";
                     }
                 }
             }
