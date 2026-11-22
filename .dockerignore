@@ -1,0 +1,30 @@
+# Git
+.git
+.gitignore
+
+# Composer dev artifacts (di-install ulang di build)
+vendor/
+
+# Log & cache CI3 (dibuat oleh container, jangan di-copy)
+application/logs/*
+application/cache/*
+!application/logs/.gitkeep
+!application/cache/.gitkeep
+!application/cache/sessions/.gitkeep
+
+# File upload user (mount volume terpisah di production)
+assets/uploads/*
+!assets/uploads/.gitkeep
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE & OS
+.idea
+.vscode
+*.swp
+.DS_Store
+Thumbs.db
+

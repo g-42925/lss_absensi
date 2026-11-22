@@ -434,17 +434,26 @@ $config['encryption_key'] = '';
 | except for 'cookie_prefix' and 'cookie_httponly', which are ignored here.
 |
 */
-// Solusi Issue 2: Session Storage yang aman (Support Coolify & Hostinger)
-$session_path = APPPATH . 'cache/sessions/';
+// Session Storage — Support Coolify, Docker, & Hostinger
+// Urutan prioritas: ENV var → application/cache/sessions/ → sys_get_temp_dir()
+$session_path = getenv('SESSION_SAVE_PATH') ?: APPPATH . 'cache/sessions/';
+
+// Pastikan direktori ada; gunakan 0775 agar www-data punya akses tulis
 if (!is_dir($session_path)) {
-    @mkdir($session_path, 0755, true);
+    @mkdir($session_path, 0775, true);
 }
-$config['sess_driver'] = 'files';
-$config['sess_cookie_name'] = 'lss_absensi_session'; // Nama unik mencegah bentrok di Hostinger
-$config['sess_expiration'] = 10800;
-$config['sess_save_path'] = (is_dir($session_path) && is_writable($session_path)) ? $session_path : sys_get_temp_dir();
-$config['sess_match_ip'] = FALSE;
-$config['sess_time_to_update'] = 300;
+
+// Fallback aman: jika direktori tidak writable, pakai sys_get_temp_dir()
+if (!is_writable($session_path)) {
+    $session_path = sys_get_temp_dir();
+}
+
+$config['sess_driver']            = 'files';
+$config['sess_cookie_name']       = 'lss_absensi_session';
+$config['sess_expiration']        = 10800;
+$config['sess_save_path']         = $session_path;
+$config['sess_match_ip']          = FALSE;
+$config['sess_time_to_update']    = 300;
 $config['sess_regenerate_destroy'] = FALSE;
 
 /*

@@ -19,19 +19,26 @@ Thumbs.db
 # CODEIGNITER 3
 # =========================
 
-# Cache & session (INI YANG KEMARIN ERROR)
+# Cache & session
 application/cache/*
+!application/cache/.gitkeep
 !application/cache/index.html
 !application/cache/.htaccess
+!application/cache/sessions/
+application/cache/sessions/*
+!application/cache/sessions/.gitkeep
 
 # Logs
 application/logs/*
+!application/logs/.gitkeep
 !application/logs/index.html
 !application/logs/.htaccess
 
-# Upload (optional, tergantung kebutuhan)
+# Upload
 uploads/*
 !uploads/index.html
+assets/uploads/*
+!assets/uploads/.gitkeep
 
 # =========================
 # CODEIGNITER 4
