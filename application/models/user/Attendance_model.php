@@ -345,7 +345,7 @@ WHERE b.pegawai_id = '100'
         return $data;
     }
 
-		  public function getByFilter($tgl, $statt, $isRun, $filter){
+	public function getByFilter($tgl, $statt, $isRun, $filter){
         $data = array();
         $today = Date('N');
         $serverDate = new DateTime();
