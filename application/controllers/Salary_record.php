@@ -628,8 +628,6 @@ class Salary_record extends MY_Controller
       }
     }
 
-
-
     $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
     $akhirBulan = date('Y-m-t', strtotime($awalBulan));
     $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$employee['pegawai_id'], $awalBulan, $akhirBulan, true,false])->result_array();

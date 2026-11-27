@@ -158,69 +158,270 @@ class File extends MY_Controller {
     }
 
     #[SkipPermission]
+
     public function config_process($id){
-      $emp = $this->db->query("select * from m_pegawai where pegawai_id = '$id'")->row_array();
-      $this->db->trans_begin(); // db transaction is started from here
-      $this->db->where('employee_id',$id)->delete('employee_file');
+      $emp = $this->db->query(
+        "SELECT * FROM m_pegawai WHERE pegawai_id = ?",
+        [$id]
+      )->row_array();
 
-      
-      foreach($this->input->post('file[]') as $index => $fileId){
-        $current = $this->input->post('current[]')[$index];
-
-        if($current == ''){
-          $name = $_FILES['photo']['name'];
-          $tmpName = $_FILES['photo']['tmp_name'];
-          $type = $_FILES['photo']['type'];
-          $fileName = time() . '_' . basename($name);
-
-
-          $r = $this->s3->upload(
-              $fileName,
-              $emp['company_id'],
-              'document',
-              $tmpName,
-              $type
-          );
-          
-          $data = [
-            'employee_file_id' => uniqid(),
-            'file_id' => $fileId,
-            'employee_id' => $id,
-            'source' => $r,
-          ];     
-          
-          $this->db->insert(
-            'employee_file',
-            $data
-          ); 
-        }
-        else{
-          $data = [
-            'employee_file_id' => uniqid(),
-            'file_id' => $fileId,
-            'employee_id' => $id,
-            'source' => $current,
-          ];
-
-          $this->db->insert(
-            'employee_file',
-            $data
-          );
-        }
+      if(!$emp){
+        show_404();
+        return;
       }
 
-      if($this->db->trans_status() === FALSE) {
-        $this->db->trans_rollback();
-        $this->session->set_flashdata(
-          'message','<div class="alert alert-danger">Proses gagal. Silakan coba lagi.</div>'
-        );
-        redirect('file/config/' . $id . '?failed=true');
-      } 
-      else {
+      $files = $this->input->post('file');
+      $currents = $this->input->post('current');
+
+      if(!is_array($files) || !is_array($currents)){
+        show_error('Data file tidak valid');
+        return;
+      }
+
+      $this->db->trans_begin();
+
+      try {
+        $this->db
+          ->where('employee_id', $id)
+          ->delete('employee_file');
+
+        foreach($files as $index => $fileId){
+          $current = $currents[$index] ?? '';
+
+          if(empty($current)){
+            if(
+              !isset($_FILES['photo']['tmp_name'][$index]) ||
+              !is_uploaded_file($_FILES['photo']['tmp_name'][$index])
+            ){
+              throw new Exception('File tidak ditemukan pada indeks ' . $index);
+            }
+
+            $name = $_FILES['photo']['name'][$index];
+            $tmpName = $_FILES['photo']['tmp_name'][$index];
+            $type = $_FILES['photo']['type'][$index];
+
+            $fileName = time() . '_' . bin2hex(random_bytes(4)) . '_' . basename($name);
+
+            $stream = fopen($tmpName, 'rb');
+
+            if($stream === FALSE){
+              throw new Exception('Gagal membaca file: ' . $name);
+            }
+
+            try {
+              $source = $this->s3->upload(
+                $fileName,
+                $emp['company_id'],
+                'document',
+                $stream,
+                $type
+              );
+            } finally {
+              fclose($stream);
+            }
+
+            if(empty($source)){
+              throw new Exception('Upload S3 gagal: ' . $name);
+            }
+          }
+          else {
+            $source = $current;
+          }
+
+          $this->db->insert('employee_file', [
+            'employee_file_id' => uniqid(),
+            'file_id' => $fileId,
+            'employee_id' => $id,
+            'source' => $source,
+          ]);
+
+          if($this->db->trans_status() === FALSE){
+            throw new Exception('Gagal menyimpan employee_file');
+          }
+        }
+
+        if($this->db->trans_status() === FALSE){
+          throw new Exception('Transaksi database gagal');
+        }
+
         $this->db->trans_commit();
+
         redirect('karyawan/data');
+
+      } 
+      catch(Throwable $e) {
+        $this->db->trans_rollback();
+
+        log_message(
+          'error',
+          'config_process: ' . $e->getMessage()
+        );
+
+        $this->session->set_flashdata(
+          'message',
+          '<div class="alert alert-danger">Proses gagal. Silakan coba lagi.</div>'
+        );
+
+        redirect('file/config/' . $id . '?failed=true');
       }
     }
+
+    // public function config_process($id){
+    //   $emp = $this->db->query(
+    //     "SELECT * FROM m_pegawai WHERE pegawai_id = ?",
+    //     [$id]
+    //   )->row_array();
+
+    //   if(!$emp){
+    //     show_404();
+    //     return;
+    //   }
+
+    //   $files = $this->input->post('file');
+    //   $currents = $this->input->post('current');
+
+    //   if(!is_array($files) || !is_array($currents)){
+    //     show_error('Data file tidak valid');
+    //     return;
+    //   }
+
+    //   $uploadedFiles = [];
+
+    //   $this->db->trans_begin();
+
+    //   try {
+    //     $this->db->where('employee_id', $id)->delete('employee_file');
+
+    //     foreach($files as $index => $fileId){
+    //       $current = $currents[$index] ?? '';
+
+    //       if($current == ''){
+    //         if(!isset($_FILES['photo']['tmp_name'][$index]) || !is_uploaded_file($_FILES['photo']['tmp_name'][$index])){
+    //           throw new Exception('File pada indeks ' . $index . ' tidak ditemukan');
+    //         }
+
+    //         $name = $_FILES['photo']['name'][$index];
+    //         $tmpName = $_FILES['photo']['tmp_name'][$index];
+    //         $type = $_FILES['photo']['type'][$index];
+
+    //         $fileName = time() . '_' . basename($name);
+
+    //         $source = $this->s3->upload(
+    //           $fileName,
+    //           $emp['company_id'],
+    //           'document',
+    //           $tmpName,
+    //           $type
+    //         );
+
+    //         if(!$source){
+    //           throw new Exception('Upload file gagal: ' . $name);
+    //         }
+
+    //         $uploadedFiles[] = $source;
+    //       }
+    //       else {
+    //         $source = $current;
+    //       }
+
+    //       $this->db->insert('employee_file', [
+    //         'employee_file_id' => uniqid(),
+    //         'file_id' => $fileId,
+    //         'employee_id' => $id,
+    //         'source' => $source,
+    //       ]);
+
+    //       if($this->db->trans_status() === FALSE){
+    //         throw new Exception('Gagal menyimpan data file');
+    //       }
+    //     }
+
+    //     if($this->db->trans_status() === FALSE){
+    //       throw new Exception('Transaksi database gagal');
+    //     }
+
+    //     $this->db->trans_commit();
+
+    //     redirect('karyawan/data');
+
+    //   } 
+    //   catch(Exception $e) {
+    //     $this->db->trans_rollback();
+
+    //     log_message('error', 'config_process: ' . $e->getMessage());
+
+    //     $this->session->set_flashdata(
+    //       'message',
+    //       '<div class="alert alert-danger">Proses gagal. Silakan coba lagi.</div>'
+    //     );
+
+    //     redirect('file/config/' . $id . '?failed=true');
+    //   }
+    // }
+
+    // public function config_process($id){
+    //   $emp = $this->db->query("select * from m_pegawai where pegawai_id = '$id'")->row_array();
+    //   $this->db->trans_begin(); // db transaction is started from here
+    //   $this->db->where('employee_id',$id)->delete('employee_file');
+
+      
+    //   foreach($this->input->post('file[]') as $index => $fileId){
+    //     $current = $this->input->post('current[]')[$index];
+
+    //     if($current == ''){
+    //       $name = $_FILES['photo']['name'];
+    //       $tmpName = $_FILES['photo']['tmp_name'];
+    //       $type = $_FILES['photo']['type'];
+    //       $fileName = time() . '_' . basename($name);
+
+
+    //       $r = $this->s3->upload(
+    //           $fileName,
+    //           $emp['company_id'],
+    //           'document',
+    //           $tmpName,
+    //           $type
+    //       );
+          
+    //       $data = [
+    //         'employee_file_id' => uniqid(),
+    //         'file_id' => $fileId,
+    //         'employee_id' => $id,
+    //         'source' => $r,
+    //       ];     
+          
+    //       $this->db->insert(
+    //         'employee_file',
+    //         $data
+    //       ); 
+    //     }
+    //     else{
+    //       $data = [
+    //         'employee_file_id' => uniqid(),
+    //         'file_id' => $fileId,
+    //         'employee_id' => $id,
+    //         'source' => $current,
+    //       ];
+
+    //       $this->db->insert(
+    //         'employee_file',
+    //         $data
+    //       );
+    //     }
+    //   }
+
+    //   // if($this->db->trans_status() === FALSE) {
+    //   //   $this->db->trans_rollback();
+    //   //   $this->session->set_flashdata(
+    //   //     'message','<div class="alert alert-danger">Proses gagal. Silakan coba lagi.</div>'
+    //   //   );
+    //   //   redirect('file/config/' . $id . '?failed=true');
+    //   // } 
+    //   // else {
+    //   //   $this->db->trans_commit();
+    //   //   redirect('karyawan/data');
+    //   // }
+    // }
 
     public function c_config($id){
       isEditable();
