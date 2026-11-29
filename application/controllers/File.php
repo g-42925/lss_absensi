@@ -158,7 +158,6 @@ class File extends MY_Controller {
     }
 
     #[SkipPermission]
-
     public function config_process($id){
       $emp = $this->db->query(
         "SELECT * FROM m_pegawai WHERE pegawai_id = ?",
