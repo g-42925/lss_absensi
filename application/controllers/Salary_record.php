@@ -508,13 +508,13 @@ class Salary_record extends MY_Controller
       $isKabisat = checkdate(2, 29, $tahun);
       $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
       $akhirBulan = date('Y-m-t', strtotime($awalBulan));
-      $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true,false])->result_array();
+      $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true])->result_array();
       $basicIncome = $isFebruari ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 25) : $emp['salary'] / 25;
 
       $employees[$index]['totalPlus'] = array_sum(array_column($emp['plus'] ?? [], 'value'));
       $employees[$index]['totalMinus'] = array_sum(array_column($emp['minus'] ?? [], 'value'));
     
-      $employees[$index]['income'] = ($recap * $basicIncome) + array_sum(array_column($emp['plus'] ?? [], 'value'));
+      $employees[$index]['income'] = ($totalHariKerja * $basicIncome) + $employees[$index]['totalPlus'];
       $employees[$index]['thp'] = $employees[$index]['income'] - $employees[$index]['totalMinus'];
 
       
