@@ -127,24 +127,21 @@
                   </div>
                 </td>             
               <?php endif; ?>
-              x1
               <td class="px-4 py-4">
                 <?= number_format($emp['salary']) ?>
               </td>
-              x2
               <td class="px-4 py-4">
                 <div class="space-y-1 text-sm">
                   <?= number_format($emp['income']) ?>
                 </div>
               </td>
-              x3
               <td class="px-4 py-4">
                 <div class="space-y-1 text-sm">
                   <?= $emp['totalMinus'] ?>
                 </div>
               </td>
               <td class="px-4 py-4">
-                  <?= number_format($emp['salary']) + number_format($emp['income']) - number_format($emp['totalMinus']) ?>
+                  <?= $emp['salary'] + $emp['income'] - $emp['totalMinus'] ?>
               </td>
               <td class="px-4 py-4">
                 <a href="<?= base_url('salary_record/slip/'.$filter.'/'.$emp['pegawai_id']) ?>" class="">
