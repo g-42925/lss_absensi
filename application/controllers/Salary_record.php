@@ -249,8 +249,14 @@ class Salary_record extends MY_Controller
       $awalBulan = date('Y-m-01');
       $akhirBulan = date('Y-m-t');
       $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true,false])->num_rows();
-          
-      $basicIncome = $isFebruari ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 25) : $emp['salary'] / 26;
+         
+      $isOddDaysWork = count($recap) === 25;
+
+      $basicIncome = $isOddDaysWork
+  ? $emp['salary'] / 25
+  : ($isFebruari
+      ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 25)
+      : $emp['salary'] / 26);
 
       $employees[$index]['totalPlus'] = array_sum(array_column($emp['plus'] ?? [], 'value'));
       $employees[$index]['totalMinus'] = array_sum(array_column($emp['minus'] ?? [], 'value'));
@@ -509,12 +515,17 @@ class Salary_record extends MY_Controller
       $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
       $akhirBulan = date('Y-m-t', strtotime($awalBulan));
       $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true,false])->result_array();
-      $basicIncome = $isFebruari ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 25) : $emp['salary'] / 26;
+      $isOddDaysWork = count($recap) === 25;
 
+      $basicIncome = $isOddDaysWork
+  ? $emp['salary'] / 25
+  : ($isFebruari
+      ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 25)
+      : $emp['salary'] / 26);
+      
       $employees[$index]['totalPlus'] = array_sum(array_column($emp['plus'] ?? [], 'value'));
       $employees[$index]['totalMinus'] = array_sum(array_column($emp['minus'] ?? [], 'value'));
     
-      $employees[$index]['income'] = (count($recap) * $basicIncome) + array_sum(array_column($emp['plus'] ?? [], 'value'));
       $employees[$index]['thp'] = $employees[$index]['income'] - $employees[$index]['totalMinus'];
 
       
@@ -694,7 +705,13 @@ class Salary_record extends MY_Controller
     $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
     $akhirBulan = date('Y-m-t', strtotime($awalBulan));
     $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$employee['pegawai_id'], $awalBulan, $akhirBulan, true,false])->num_rows();
-    $basicIncome = $isFebruari ? ($isKabisat ? $employee['salary'] / 24 : $employee['salary'] / 25) : $employee['salary'] / 26;
+$isOddDaysWork = count($recap) === 25;
+
+      $basicIncome = $isOddDaysWork
+  ? $emp['salary'] / 25
+  : ($isFebruari
+      ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 25)
+      : $emp['salary'] / 26);
     $income = $recap * $basicIncome;
 
     $employee['income'] = $income;
