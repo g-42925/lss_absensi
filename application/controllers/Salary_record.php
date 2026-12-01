@@ -553,10 +553,21 @@ class Salary_record extends MY_Controller
 
     $employee = $this->db->query("select * from m_pegawai where company_id = $company and pegawai_id = $empId")->row_array();
 
-    $awalBulan = date('Y-' . $month . '-01');
-    $akhirBulan = date('Y-' . $month . '-t');
+    $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
+    $akhirBulan = date('Y-m-01', strtotime($awalBulan . ' +1 month'));
 
-    $deduction = $this->db->query("select * from salary_deduction where employee_id = ? and date between '$awalBulan' and '$akhirBulan'",[$employee['pegawai_id']])->result_array();
+
+    $deduction = $this->db->query("
+  SELECT * FROM salary_deduction
+  WHERE employee_id = ?
+  AND date >= ?
+  AND date < ?
+", [
+  $employee['pegawai_id'],
+  $awalBulan,
+  $akhirBulan
+])->result_array();
+
     $penalties = $this->db->query("select * from warning where MONTH(expired) >= {$month} and employeeId = $employee[pegawai_id]")->result_array();
 
     $employee['deduction'] = $deduction;
