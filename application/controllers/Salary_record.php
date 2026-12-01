@@ -246,11 +246,20 @@ class Salary_record extends MY_Controller
       $tahun = date('Y');
       $isFebruari = $bulan == 2;
       $isKabisat = checkdate(2, 29, $tahun);
-      $awalBulan = date('Y-m-01');
-      $akhirBulan = date('Y-m-t');
+      $awalBulan = new DateTime("$tahun-$bulan-01");
+      $akhirBulan = (clone $awalBulan)->modify('last day of this month');
+
       $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true,false])->num_rows();
          
-      $isOddDaysWork = count($recap) === 25;
+      $totalHariKerja = 0;
+
+      for ($tanggal = clone $awalBulan; $tanggal <= $akhirBulan; $tanggal->modify('+1 day')) {
+        if ($tanggal->format('N') != 7) {
+          $totalHariKerja++;
+        }
+      }
+
+      $isOddDaysWork = $totalHariKerja === 25;
 
       $basicIncome = $isOddDaysWork
   ? $emp['salary'] / 25
@@ -512,10 +521,18 @@ class Salary_record extends MY_Controller
       $tahun = date('Y');
       $isFebruari = $bulan == 2;
       $isKabisat = checkdate(2, 29, $tahun);
-      $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
-      $akhirBulan = date('Y-m-t', strtotime($awalBulan));
+      $awalBulan = new DateTime("$tahun-$bulan-01");
+      $akhirBulan = (clone $awalBulan)->modify('last day of this month');
       $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true,false])->result_array();
-      $isOddDaysWork = count($recap) === 25;
+      $totalHariKerja = 0;
+
+      for ($tanggal = clone $awalBulan; $tanggal <= $akhirBulan; $tanggal->modify('+1 day')) {
+        if ($tanggal->format('N') != 7) {
+          $totalHariKerja++;
+        }
+      }
+
+      $isOddDaysWork = $totalHariKerja === 25;
 
       $basicIncome = $isOddDaysWork
   ? $emp['salary'] / 25
@@ -702,11 +719,18 @@ class Salary_record extends MY_Controller
     $tahun = date('Y');
     $isFebruari = $bulan == 2;
     $isKabisat = checkdate(2, 29, $tahun);
-    $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
-    $akhirBulan = date('Y-m-t', strtotime($awalBulan));
+    $awalBulan = new DateTime("$tahun-$month-01");
+    $akhirBulan = (clone $awalBulan)->modify('last day of this month');
     $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$employee['pegawai_id'], $awalBulan, $akhirBulan, true,false])->num_rows();
-$isOddDaysWork = count($recap) === 25;
+    $totalHariKerja = 0;
 
+    for ($tanggal = clone $awalBulan; $tanggal <= $akhirBulan; $tanggal->modify('+1 day')) {
+      if ($tanggal->format('N') != 7) {
+        $totalHariKerja++;
+      }
+    }
+
+    $isOddDaysWork = $totalHariKerja === 25;
       $basicIncome = $isOddDaysWork
   ? $emp['salary'] / 25
   : ($isFebruari
