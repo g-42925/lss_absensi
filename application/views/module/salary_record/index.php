@@ -141,7 +141,7 @@
                 </div>
               </td>
               <td class="px-4 py-4">
-                  <?= $emp['salary'] + $emp['income'] - $emp['totalMinus'] ?>
+                  <?= number_format($emp['salary'] + $emp['income'] - $emp['totalMinus']) ?>
               </td>
               <td class="px-4 py-4">
                 <a href="<?= base_url('salary_record/slip/'.$filter.'/'.$emp['pegawai_id']) ?>" class="">
