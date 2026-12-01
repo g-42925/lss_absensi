@@ -249,7 +249,7 @@ class Salary_record extends MY_Controller
       $awalBulan = date('Y-m-01');
       $akhirBulan = date('Y-m-t');
       $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true,false])->num_rows();
-          
+      $totalHari = date('t', strtotime("$tahun-$bulan-01"));
       $basicIncome = $isFebruari ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 25) : $emp['salary'] / 26;
 
       $employees[$index]['totalPlus'] = array_sum(array_column($emp['plus'] ?? [], 'value'));
@@ -506,10 +506,11 @@ class Salary_record extends MY_Controller
       $tahun = date('Y');
       $isFebruari = $bulan == 2;
       $isKabisat = checkdate(2, 29, $tahun);
+      $totalHari = date('t', strtotime("$tahun-$month-01"));
       $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
       $akhirBulan = date('Y-m-t', strtotime($awalBulan));
       $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true,false])->result_array();
-      $basicIncome = $isFebruari ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 25) : $emp['salary'] / 26;
+      $basicIncome = $isFebruari ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 25) : $emp['salary'] / $totalHari;
 
       $employees[$index]['totalPlus'] = array_sum(array_column($emp['plus'] ?? [], 'value'));
       $employees[$index]['totalMinus'] = array_sum(array_column($emp['minus'] ?? [], 'value'));
@@ -691,10 +692,11 @@ class Salary_record extends MY_Controller
     $tahun = date('Y');
     $isFebruari = $bulan == 2;
     $isKabisat = checkdate(2, 29, $tahun);
+    $totalHari = date('t', strtotime("$tahun-$bulan-01"));
     $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
     $akhirBulan = date('Y-m-t', strtotime($awalBulan));
     $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$employee['pegawai_id'], $awalBulan, $akhirBulan, true,false])->num_rows();
-    $basicIncome = $isFebruari ? ($isKabisat ? $employee['salary'] / 24 : $employee['salary'] / 25) : $employee['salary'] / 26;
+    $basicIncome = $isFebruari ? ($isKabisat ? $employee['salary'] / 24 : $employee['salary'] / 25) : $employee['salary'] / $totalHari;
     $income = $recap * $basicIncome;
 
     $employee['income'] = $income;
