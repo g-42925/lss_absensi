@@ -14,6 +14,7 @@
     top: 0;
     width: 100%;
     padding: 20px;
+    box-shadow: none !important;
   }
 
   .no-print {
@@ -74,10 +75,9 @@
               <?php foreach ($emp['plus'] as $i): ?>
                 <tr class="border-t">
                   <td class="py-2"><?= $i['name'] ?></td>
-                  <td class="py-2 text-right"><?= number_format($i['value'],2) ?></td>
-                </tr>          
+                  <td class="py-2 text-right"><?= number_format($i['value'], 2) ?></td>
+                </tr>
               <?php endforeach; ?>
-
             </tbody>
           </table>
         </div>
@@ -86,32 +86,40 @@
         <div class="md:w-1/2 mt-4 md:mt-0">
           <h2 class="text-sm font-semibold text-gray-700 mb-2">Potongan</h2>
           <table class="w-full text-sm">
+            <tbody>
               <?php foreach ($emp['minus'] as $b): ?>
                 <tr class="border-t">
                   <td class="py-2"><?= $b['name'] ?></td>
-                  <td class="py-2 text-right"><?= number_format($b['value'],2) ?></td>
-                </tr>          
+                  <td class="py-2 text-right"><?= number_format($b['value'], 2) ?></td>
+                </tr>
               <?php endforeach; ?>
             </tbody>
           </table>
         </div>
       </div>
 
-      <!-- Summary Totals -->
+      <!-- Summary Totals & Signature -->
       <div class="mt-6 border-t pt-4">
-        <div class="md:flex md:justify-end">
+        <div class="md:flex md:justify-between md:items-start gap-6">
+          <!-- Signature (Kiri Bawah, posisi tengah) -->
+          <div class="w-full md:w-1/2 mt-2 mb-4 md:mb-0 text-sm">
+            <p class="text-gray-500 mb-9">Tanda Tangan / Penerima,</p>
+            <div class="w-48 border-b border-gray-400 mb-1"></div>
+          </div>
+
+          <!-- Totals (Kanan Bawah) -->
           <div class="w-full md:w-1/2">
             <div class="flex justify-between py-1">
               <div class="text-sm text-gray-600">Total Penghasilan</div>
-              <div class="font-medium"><?= number_format($emp['totalIncome'],2) ?></div>
+              <div class="font-medium"><?= number_format($emp['totalIncome'], 2) ?></div>
             </div>
             <div class="flex justify-between py-1">
               <div class="text-sm text-gray-600">Total Potongan</div>
-              <div class="font-medium"><?= number_format($emp['totalMinus'],2) ?></div>
+              <div class="font-medium"><?= number_format($emp['totalMinus'], 2) ?></div>
             </div>
             <div class="flex justify-between pt-3 border-t mt-3">
               <div class="text-base font-semibold">Take Home Pay</div>
-              <div class="text-base font-semibold"><?= number_format($emp['thp'],2) ?></div>
+              <div class="text-base font-semibold"><?= number_format($emp['thp'], 2) ?></div>
             </div>
           </div>
         </div>
@@ -119,5 +127,3 @@
     </div>
   </div>
 </div>
-
-
