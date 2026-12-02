@@ -279,7 +279,7 @@ class Salary_record extends MY_Controller
     $this->load->view('templates/fscript-html-end', $data);
   }
 
-  public function filter($month){
+    public function filter($month){
 
     $data['htmlpagejs'] = 'none';
     $data['nmenu']      = 'Rekap Gaji';
@@ -514,7 +514,7 @@ class Salary_record extends MY_Controller
       $employees[$index]['totalPlus'] = array_sum(array_column($emp['plus'] ?? [], 'value'));
       $employees[$index]['totalMinus'] = array_sum(array_column($emp['minus'] ?? [], 'value'));
     
-      $employees[$index]['income'] = ($totalHariKerja * $basicIncome) + $employees[$index]['totalPlus'];
+      $employees[$index]['income'] = (count($recap) * $basicIncome) + $employees[$index]['totalPlus'];
       $employees[$index]['thp'] = $employees[$index]['income'] - $employees[$index]['totalMinus'];
 
       
@@ -540,7 +540,7 @@ class Salary_record extends MY_Controller
     $this->load->view('templates/footer', $data);
     $this->load->view('templates/fscript-html-end', $data);
   }
-
+ 
   public function slip($month, $empId){
     $data['htmlpagejs'] = 'none';
     $data['nmenu']      = 'Rekap Gaji';
@@ -558,15 +558,15 @@ class Salary_record extends MY_Controller
 
 
     $deduction = $this->db->query("
-      SELECT * FROM salary_deduction
-      WHERE employee_id = ?
-      AND date >= ?
-      AND date < ?
-    ", [
-      $employee['pegawai_id'],
-      $awalBulan,
-      $akhirBulan
-    ])->result_array();
+  SELECT * FROM salary_deduction
+  WHERE employee_id = ?
+  AND date >= ?
+  AND date < ?
+", [
+  $employee['pegawai_id'],
+  $awalBulan,
+  $akhirBulan
+])->result_array();
 
     $penalties = $this->db->query("select * from warning where MONTH(expired) >= {$month} and employeeId = $employee[pegawai_id]")->result_array();
 
@@ -704,7 +704,7 @@ class Salary_record extends MY_Controller
     $isKabisat = checkdate(2, 29, $tahun);
     $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
     $akhirBulan = date('Y-m-t', strtotime($awalBulan));
-    $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ?", [$employee['pegawai_id'], $awalBulan, $akhirBulan, true])->num_rows();
+    $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$employee['pegawai_id'], $awalBulan, $akhirBulan, true,false])->num_rows();
     $basicIncome = $isFebruari ? ($isKabisat ? $employee['salary'] / 24 : $employee['salary'] / 25) : $employee['salary'] / 25;
     $income = $recap * $basicIncome;
 
