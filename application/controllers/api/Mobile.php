@@ -19,7 +19,7 @@ class Mobile extends CI_Controller{
 
   }
 
-  function leaveEdit($requestIzinId,$newStart,$newEnd){
+  function leave_edit($requestIzinId,$newStart,$newEnd){
     $this->db->trans_begin();
     
     $this->db->where('request_izin_id', $requestIzinId);
