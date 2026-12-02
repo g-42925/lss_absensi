@@ -128,11 +128,11 @@
                 </td>             
               <?php endif; ?>
               <td class="px-4 py-4">
-                <?= number_format($emp['salary']) ?>
+                <?= $emp['salary'] + $emp['income'] ?>
               </td>
               <td class="px-4 py-4">
                 <div class="space-y-1 text-sm">
-                  <?= $emp['thpGrandTotal'] - $emp['totalMinus'] ?>
+                  <?=  ?>
                 </div>
               </td>
               <td class="px-4 py-4">
