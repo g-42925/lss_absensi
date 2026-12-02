@@ -132,7 +132,7 @@
               </td>
               <td class="px-4 py-4">
                 <div class="space-y-1 text-sm">
-                  <?= number_format($emp['income']) ?>
+                  <?= number_format($emp['salary'] + $emp['income'] ?>
                 </div>
               </td>
               <td class="px-4 py-4">
