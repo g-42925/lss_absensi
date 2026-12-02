@@ -21,7 +21,9 @@ WORKDIR /var/www/html
 
 COPY . .
 
-RUN if [ -f composer.json ]; then composer install --no-dev --optimize-autoloader --no-interaction; fi
+RUN if [ -f composer.json ]; then \
+    COMPOSER_IPRESOLVE=4 composer install --no-dev --optimize-autoloader --no-interaction; \
+    fi
 
 RUN mkdir -p application/logs \
         application/cache/sessions \
