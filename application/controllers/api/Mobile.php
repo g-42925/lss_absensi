@@ -1721,7 +1721,7 @@ function login(){
       $emp['salary'] = $recap * $emp['salary'] / 24;
     }
     else{
-      $emp['salary'] = $recap * $emp['salary'] / 26;
+      $emp['salary'] = $recap * $emp['salary'] / 25;
     }
     
     // if($emp['salary_config'] == 'full_month'){
@@ -1744,7 +1744,17 @@ function login(){
       }
     }
 
-    $allowances = $this->db->query("select * from employee_allowance ea join allowance a on ea.allowance_id = a.allowance_id where ea.employee_id = ?",[$empId])->result_array();
+    $allowances = $this->db->query("
+  SELECT *
+  FROM employee_allowance ea
+  JOIN allowance a ON ea.allowance_id = a.allowance_id
+  WHERE ea.employee_id = ?
+  AND (
+    ea.payroll_period IS NULL
+    OR ea.payroll_period = ?
+  )
+", [$empId,$dateX])->result_array();
+
     $overworks = $this->db->query("select * from employee_overwork eo join m_pegawai mp on eo.employee_id = mp.pegawai_id join divisions d on mp.division_id = d.id where mp.pegawai_id = ? and date between ? and ?",[$empId,$dateX,$dateY])->result_array();
     $qReimburse = $this->db->query("select sum(value) as val from reimburse_claim where employee_id = ? and date between ? and ? and status = 'approved'",[$empId,$dateX,$dateY])->row_array();
 
