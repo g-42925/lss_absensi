@@ -19,6 +19,42 @@ class Mobile extends CI_Controller{
 
   }
 
+  function leaveEdit($requestIzinId,$newStart,$newEnd){
+    $this->db->trans_begin();
+    
+    $this->db->where('request_izin_id', $requestIzinId);
+    $this->db->update('tx_request_izin', array(
+      "tanggal_request" => $newStart,
+      "tanggal_request_end" => $newEnd
+    ));
+
+    $this->db->where('request_izin_id', $requestIzinId);
+    $this->db->update('tx_request_izin_pegawai', array(
+      "tanggal_request" => $newStart,
+      "tanggal_request_end" => $newEnd
+    ));
+
+    if ($this->db->trans_status() === FALSE) {
+      $this->db->trans_rollback();
+      http_response_code(500);
+      echo json_encode(
+        [
+          "success" => false,
+          "message" => "Gagal memperbarui data cuti"
+        ]
+      );
+    } 
+    else {
+      $this->db->trans_commit();
+      http_response_code(200);
+      echo json_encode(
+        [
+          "success" => true
+        ]
+      );
+    }
+  }
+
   function leave(){
     $json = file_get_contents('php://input');
     $post = json_decode($json,true);
