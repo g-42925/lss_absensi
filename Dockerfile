@@ -19,18 +19,14 @@ RUN printf '<Directory /var/www/html>\n\
 
 WORKDIR /var/www/html
 
-# Copy seluruh source code ke dalam image
 COPY . .
 
-# Install Composer dependencies (jika ada composer.json)
 RUN if [ -f composer.json ]; then composer install --no-dev --optimize-autoloader --no-interaction; fi
 
-# Buat direktori writable yang dibutuhkan CI3
 RUN mkdir -p application/logs \
         application/cache/sessions \
         assets/uploads
 
-# Set ownership ke www-data agar Apache bisa baca & tulis
 RUN chown -R www-data:www-data /var/www/html \
     && chmod -R 755 /var/www/html \
     && chmod -R 775 application/logs \
