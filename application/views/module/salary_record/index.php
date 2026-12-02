@@ -128,7 +128,7 @@
                 </td>             
               <?php endif; ?>
               <td class="px-4 py-4">
-                <?= $emp['salary'] + $emp['income'] ?>
+                <?= number_format($emp['salary'] + $emp['income']) ?>
               </td>
               <td class="px-4 py-4">
                 <div class="space-y-1 text-sm">
