@@ -132,7 +132,7 @@
               </td>
               <td class="px-4 py-4">
                 <div class="space-y-1 text-sm">
-                  <?= $emp['thp'] - $emp['totalMinus'] ?>
+                  <?= $emp['thpGrandTotal'] - $emp['totalMinus'] ?>
                 </div>
               </td>
               <td class="px-4 py-4">
