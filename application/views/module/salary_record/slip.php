@@ -1,30 +1,71 @@
 <style>
-@media print {
-  body * {
-    visibility: hidden; /* Sembunyikan semua elemen */
+  /* Lembar slip: setengah A4 (A5) = 148mm x 210mm potret.
+     Ukuran & font memakai satuan nyata (mm/pt) agar hasil cetak
+     sama dengan tampilan. */
+  .slip-sheet {
+    width: 148mm;
+    min-height: 210mm;
+    padding: 8mm 9mm;
+    background: #fff;
+    color: #111827;
+    font-size: 8.5pt;
+    line-height: 1.35;
+    display: flex;
+    flex-direction: column;
   }
 
-  #printArea, #printArea * {
-    visibility: visible; /* Kecuali elemen yang ingin diprint */
-  }
+  .slip-company   { font-size: 13pt; font-weight: 700; line-height: 1.15; }
+  .slip-address   { font-size: 7pt; color: #6b7280; }
+  .slip-title     { font-size: 10pt; font-weight: 700; letter-spacing: 0.12em; }
+  .slip-sub       { font-size: 7.5pt; color: #6b7280; }
+  .slip-label     { font-size: 7pt; color: #6b7280; }
+  .slip-value     { font-size: 8.5pt; font-weight: 600; }
+  .slip-section   { font-size: 8pt; font-weight: 700; letter-spacing: 0.06em; }
+  .slip-row       { font-size: 8.5pt; padding: 1pt 0; }
+  .slip-total     { font-size: 8.5pt; font-weight: 700; }
+  .slip-thp-label { font-size: 8pt; font-weight: 600; letter-spacing: 0.04em; }
+  .slip-thp       { font-size: 14pt; font-weight: 700; }
+  .slip-num       { font-variant-numeric: tabular-nums; }
 
-  #printArea {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    padding: 20px;
-    box-shadow: none !important;
-  }
+  @media print {
+    @page {
+      size: 148mm 210mm; /* setengah A4 (A5 potret) */
+      margin: 0;
+    }
 
-  .no-print {
-    display: none !important; /* Hilangkan tombol print */
+    html, body {
+      width: 148mm;
+      background: #fff !important;
+    }
+
+    body * {
+      visibility: hidden;
+    }
+
+    #printArea, #printArea * {
+      visibility: visible;
+    }
+
+    #printArea {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 148mm;
+      min-height: 210mm;
+      margin: 0;
+      padding: 8mm 9mm;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+
+    .no-print {
+      display: none !important;
+    }
   }
-}
 </style>
 
 <div class="container-xxl flex-grow-1 container-p-y">
-  <div class="max-w-3xl mx-auto">
+  <div class="mx-auto" style="max-width: 148mm;">
     <div class="flex justify-end mb-4 no-print">
       <button onclick="window.print()"
           class="px-4 py-2 bg-blue-600 text-white rounded shadow hover:bg-blue-700">
@@ -32,96 +73,101 @@
       </button>
     </div>
 
-    <div class="slip bg-white rounded-2xl shadow p-6" id="printArea">
+    <div class="slip-sheet rounded-2xl shadow mx-auto" id="printArea">
       <!-- Header -->
-      <div class="flex items-center justify-between border-b pb-4 mb-4">
-        <div>
-          <h1 class="text-2xl font-semibold"><?= $cmp['company_name'] ?></h1>
-          <p class="text-sm text-gray-600"><?= $cmp['address'] ?></p>
-        </div>
-        <div class="text-right">
-          <p class="text-sm text-gray-500">Periode: <span class="font-medium"><?= $periode ?></span></p>
-        </div>
+      <div class="text-center border-b-2 border-gray-900 pb-2 mb-2">
+        <div class="slip-company"><?= $cmp['company_name'] ?></div>
+        <div class="slip-address"><?= $cmp['address'] ?></div>
+      </div>
+
+      <!-- Judul -->
+      <div class="text-center mb-3">
+        <div class="slip-title">SLIP GAJI KARYAWAN</div>
+        <div class="slip-sub">Periode: <?= $periode ?></div>
       </div>
 
       <!-- Employee Info -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 text-sm">
-        <div>
-          <p class="text-gray-500">Nama</p>
-          <p class="font-medium"><?= $emp['nama_pegawai'] ?></p>
+      <div class="grid grid-cols-2 gap-x-4 gap-y-1 border border-gray-300 rounded p-2 mb-3">
+        <div class="flex gap-1">
+          <span class="slip-label" style="width: 58pt;">Nama</span>
+          <span class="slip-value flex-1 min-w-0"><?= $emp['nama_pegawai'] ?></span>
         </div>
-        <div>
-          <p class="text-gray-500">Jabatan</p>
-          <p class="font-medium"><?= $pst['name'] ?></p>
+        <div class="flex gap-1">
+          <span class="slip-label" style="width: 58pt;">NIK</span>
+          <span class="slip-value flex-1 min-w-0"><?= $emp['nik'] ?></span>
         </div>
-        <div>
-          <p class="text-gray-500">NIK</p>
-          <p class="font-medium"><?= $emp['nik'] ?></p>
+        <div class="flex gap-1">
+          <span class="slip-label" style="width: 58pt;">Jabatan</span>
+          <span class="slip-value flex-1 min-w-0"><?= $pst['name'] ?></span>
+        </div>
+        <div class="flex gap-1">
+          <span class="slip-label" style="width: 58pt;">No. Pegawai</span>
+          <span class="slip-value flex-1 min-w-0"><?= $emp['nomor_pegawai'] ?></span>
         </div>
       </div>
 
       <!-- Earnings & Deductions -->
-      <div class="md:flex md:space-x-6">
+      <div class="flex gap-4 mb-3">
         <!-- Earnings -->
-        <div class="md:w-1/2">
-          <h2 class="text-sm font-semibold text-gray-700 mb-2">Penghasilan</h2>
-          <table class="w-full text-sm">
+        <div class="w-1/2">
+          <div class="slip-section">PENGHASILAN</div>
+          <div class="border-t border-gray-800 mt-1 mb-1"></div>
+          <table class="w-full">
             <tbody>
-              <tr class="border-t">
-                <td class="py-2">Gaji Pokok</td>
-                <td class="py-2 text-right font-medium"><?= number_format($emp['income'], 2) ?></td>
+              <tr class="slip-row align-top">
+                <td>Gaji Pokok</td>
+                <td class="text-right slip-num whitespace-nowrap"><?= number_format($emp['income'], 2) ?></td>
               </tr>
-
               <?php foreach ($emp['plus'] as $i): ?>
-                <tr class="border-t">
-                  <td class="py-2"><?= $i['name'] ?></td>
-                  <td class="py-2 text-right"><?= number_format($i['value'], 2) ?></td>
+                <tr class="slip-row align-top">
+                  <td><?= $i['name'] ?></td>
+                  <td class="text-right slip-num whitespace-nowrap"><?= number_format($i['value'], 2) ?></td>
                 </tr>
               <?php endforeach; ?>
+              <tr class="slip-total border-t border-gray-400">
+                <td style="padding-top: 3pt;">TOTAL (A)</td>
+                <td class="text-right slip-num whitespace-nowrap" style="padding-top: 3pt;"><?= number_format($emp['totalPlus'], 2) ?></td>
+              </tr>
             </tbody>
           </table>
         </div>
 
         <!-- Deductions -->
-        <div class="md:w-1/2 mt-4 md:mt-0">
-          <h2 class="text-sm font-semibold text-gray-700 mb-2">Potongan</h2>
-          <table class="w-full text-sm">
+        <div class="w-1/2">
+          <div class="slip-section">POTONGAN</div>
+          <div class="border-t border-gray-800 mt-1 mb-1"></div>
+          <table class="w-full">
             <tbody>
               <?php foreach ($emp['minus'] as $b): ?>
-                <tr class="border-t">
-                  <td class="py-2"><?= $b['name'] ?></td>
-                  <td class="py-2 text-right"><?= number_format($b['value'], 2) ?></td>
+                <tr class="slip-row align-top">
+                  <td><?= $b['name'] ?></td>
+                  <td class="text-right slip-num whitespace-nowrap"><?= number_format($b['value'], 2) ?></td>
                 </tr>
               <?php endforeach; ?>
+              <tr class="slip-total border-t border-gray-400">
+                <td style="padding-top: 3pt;">TOTAL (B)</td>
+                <td class="text-right slip-num whitespace-nowrap" style="padding-top: 3pt;"><?= number_format($emp['totalMinus'], 2) ?></td>
+              </tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <!-- Summary Totals & Signature -->
-      <div class="mt-6 border-t pt-4">
-        <div class="md:flex md:justify-between md:items-start gap-6">
-          <!-- Signature (Kiri Bawah, posisi tengah) -->
-          <div class="w-full md:w-1/2 mt-2 mb-4 md:mb-0 text-sm">
-            <p class="text-gray-500 mb-9">Tanda Tangan / Penerima,</p>
-            <div class="w-48 border-b border-gray-400 mb-1"></div>
-          </div>
+      <!-- Take Home Pay -->
+      <div class="bg-gray-900 text-white rounded flex justify-between items-center px-3 py-2 mb-4">
+        <span class="slip-thp-label">PENERIMAAN BERSIH (A - B)</span>
+        <span class="slip-thp slip-num"><?= number_format($emp['thp'], 2) ?></span>
+      </div>
 
-          <!-- Totals (Kanan Bawah) -->
-          <div class="w-full md:w-1/2">
-            <div class="flex justify-between py-1">
-              <div class="text-sm text-gray-600">Total Penghasilan</div>
-              <div class="font-medium"><?= number_format($emp['totalIncome'], 2) ?></div>
-            </div>
-            <div class="flex justify-between py-1">
-              <div class="text-sm text-gray-600">Total Potongan</div>
-              <div class="font-medium"><?= number_format($emp['totalMinus'], 2) ?></div>
-            </div>
-            <div class="flex justify-between pt-3 border-t mt-3">
-              <div class="text-base font-semibold">Take Home Pay</div>
-              <div class="text-base font-semibold"><?= number_format($emp['thp'], 2) ?></div>
-            </div>
-          </div>
+      <!-- Signature -->
+      <div class="flex justify-between items-end mt-auto pt-4">
+        <div class="slip-label" style="max-width: 60%;">
+          Slip ini dihasilkan otomatis oleh sistem dan sah tanpa tanda tangan basah.
+        </div>
+        <div class="text-center">
+          <div class="slip-label mb-10">Penerima</div>
+          <div class="border-b border-gray-400" style="width: 40mm;"></div>
+          <div class="slip-value" style="font-size: 8pt;"><?= $emp['nama_pegawai'] ?></div>
         </div>
       </div>
     </div>
