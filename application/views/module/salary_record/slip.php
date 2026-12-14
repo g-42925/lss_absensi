@@ -160,7 +160,7 @@
       </div>
 
       <!-- Signature -->
-      <div class="flex justify-between items-end mt-auto pt-4">
+      <div class="flex justify-between items-end mt-6">
         <div class="slip-label" style="max-width: 60%;">
           Slip ini dihasilkan otomatis oleh sistem dan sah tanpa tanda tangan basah.
         </div>
