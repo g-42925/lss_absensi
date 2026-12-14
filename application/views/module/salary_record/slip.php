@@ -4,15 +4,16 @@
      sama dengan tampilan. */
   .slip-sheet {
     width: 148mm;
-    min-height: 210mm;
+    height: 210mm;
+    overflow: hidden;
     padding: 8mm 9mm;
     background: #fff;
     color: #111827;
     font-size: 8.5pt;
     line-height: 1.35;
-    display: flex;
-    flex-direction: column;
   }
+
+  #slipContent { width: 100%; }
 
   .slip-company   { font-size: 13pt; font-weight: 700; line-height: 1.15; }
   .slip-address   { font-size: 7pt; color: #6b7280; }
@@ -51,7 +52,8 @@
       left: 0;
       top: 0;
       width: 148mm;
-      min-height: 210mm;
+      height: 210mm;
+      overflow: hidden;
       margin: 0;
       padding: 8mm 9mm;
       border-radius: 0 !important;
@@ -74,6 +76,7 @@
     </div>
 
     <div class="slip-sheet rounded-2xl shadow mx-auto" id="printArea">
+      <div id="slipContent">
       <!-- Header -->
       <div class="text-center border-b-2 border-gray-900 pb-2 mb-2">
         <div class="slip-company"><?= $cmp['company_name'] ?></div>
@@ -167,6 +170,32 @@
           <div class="slip-value" style="font-size: 8pt;"><?= $emp['nama_pegawai'] ?></div>
         </div>
       </div>
+      </div>
     </div>
   </div>
 </div>
+
+<script>
+  /* Pastikan isi slip (termasuk tanda tangan) selalu muat di lembar
+     setengah A4: kalau lebih tinggi dari area cetak, isi disusutkan. */
+  (function () {
+    function fitSlip() {
+      var sheet = document.getElementById('printArea');
+      var content = document.getElementById('slipContent');
+      if (!sheet || !content) return;
+      content.style.zoom = '';
+      var cs = window.getComputedStyle(sheet);
+      var avail = sheet.clientHeight
+        - parseFloat(cs.paddingTop || 0)
+        - parseFloat(cs.paddingBottom || 0);
+      var needed = content.scrollHeight;
+      if (avail > 0 && needed > avail) {
+        content.style.zoom = Math.max(0.5, avail / needed).toFixed(3);
+      }
+    }
+    window.addEventListener('load', fitSlip);
+    window.addEventListener('resize', fitSlip);
+    window.addEventListener('beforeprint', fitSlip);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSlip);
+  })();
+</script>
