@@ -161,9 +161,6 @@
 
       <!-- Signature -->
       <div class="flex justify-between items-end mt-6">
-        <div class="slip-label" style="max-width: 60%;">
-          Slip ini dihasilkan otomatis oleh sistem dan sah tanpa tanda tangan basah.
-        </div>
         <div class="text-center">
           <div class="slip-label mb-10">Penerima</div>
           <div class="border-b border-gray-400" style="width: 40mm;"></div>
