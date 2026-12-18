@@ -22,70 +22,245 @@ class Erp extends CI_Controller{
   }
 
 
-public function payroll($month, $erpId) {
-  $year = (int) date('Y');
-  $month = (int) $month;
+  public function filter($month,$erpId){
+    $data['filter'] = $month;
 
-  if ($month < 1 || $month > 12) {
-    show_error('Invalid payroll month', 400);
-    return;
-  }
+    $data['period'] = date('F Y', strtotime(date('Y') . '-' . $month . '-01'));
 
-  $awalBulan = sprintf('%04d-%02d-01', $year, $month);
-  $akhirBulan = date('Y-m-t', strtotime($awalBulan));
+    $thpGrandTotal = 0;
 
-  $data['filter'] = $month;
-  $data['period'] = date('F Y', strtotime($awalBulan));
+    $data['months'] = [
+      [
+        'key' => 1,
+        'month' => 'january'
+      ],
+      [
+        'key' => 2,
+        'month' => 'february'
+      ],
+      [
+        'key' => 3,
+        'month' => 'march'
+      ],
+      [
+        'key' => 4,
+        'month' => 'april'
+      ],
+      [
+        'key' => 5,
+        'month' => 'may'
+      ],
+      [
+        'key' => 6,
+        'month' => 'june'
+      ],
+      [
+        'key' => 7,
+        'month' => 'july'
+      ],
+      [
+        'key' => 8,
+        'month' => 'august'
+      ],
+      [
+        'key' => 9,
+        'month' => 'september'
+      ],
+      [
+        'key' => 10,
+        'month' => 'october'
+      ],
+      [
+        'key' => 11,
+        'month' => 'november'
+      ],
+      [
+        'key' => 12,
+        'month' => 'december'
+      ],
+    ];
 
-  $data['months'] = [
-    ['key' => 1, 'month' => 'january'],
-    ['key' => 2, 'month' => 'february'],
-    ['key' => 3, 'month' => 'march'],
-    ['key' => 4, 'month' => 'april'],
-    ['key' => 5, 'month' => 'may'],
-    ['key' => 6, 'month' => 'june'],
-    ['key' => 7, 'month' => 'july'],
-    ['key' => 8, 'month' => 'august'],
-    ['key' => 9, 'month' => 'september'],
-    ['key' => 10, 'month' => 'october'],
-    ['key' => 11, 'month' => 'november'],
-    ['key' => 12, 'month' => 'december'],
-  ];
+    $companyData = $this->db->query("select * from companies where id = ?", [$erpId])->row_array();
+    $spPolicy = $companyData['sp_deduction_policy'] ?? 'tiap_bulan';
 
-  // Company
-  $company = $this->db->query(
-    "SELECT * FROM companies WHERE erpId = ?",
-    [$erpId]
-  )->row_array();
 
-  if (!$company) {
-    show_error('Company not found', 404);
-    return;
-  }
+    $awalBulan = date('Y-m-01', strtotime(sprintf('%04d-%02d-01', date('Y'), $month)));
+    $akhirBulan = date('Y-m-t', strtotime(sprintf('%04d-%02d-01', date('Y'), $month)));
 
-  $companyId = $company['id'];
+    $employees = $this->db->query(
+      "SELECT * FROM m_pegawai 
+       WHERE company_id = ? 
+         AND startWorkingAt <= ? 
+         AND (endWorkingAt IS NULL OR endWorkingAt >= ?)",
+      [$company, $akhirBulan, $awalBulan]
+    )->result_array();
 
-  // Employees
-  $employees = $this->db->query(
-    "SELECT * FROM m_pegawai
-     WHERE company_id = ?
-       AND startWorkingAt <= ?
-       AND (endWorkingAt IS NULL OR endWorkingAt >= ?)",
-    [$companyId, $akhirBulan, $awalBulan]
-  )->result_array();
+    foreach ($employees as $index => $emp) {
+      $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month));
+      $akhirBulan = date('Y-m-t', strtotime(date('Y') . '-' . $month));
+      $deduction = $this->db->query("select * from salary_deduction where employee_id = $emp[pegawai_id] and date between '$awalBulan' and '$akhirBulan'")->result_array();
+      $employees[$index]['deduction'] = $deduction;
+      $penalties = $this->db->query("SELECT * FROM warning WHERE MONTH(expired) >= {$data['filter']} AND employeeId = $emp[pegawai_id]")->result_array();
+      $employees[$index]['penalties'] = $penalties;
+    }
 
-  $thpGrandTotal = 0;
+    foreach ($employees as $index => $emp) {
+      $clockoutLatePenalty = 0;
+      $clockoutForget = 0;
+      $alpha2 = 0;
+      $latePenalty = 0;
+      $sick = 0;
+      $penalty = 0;
+      $deduction = [];
 
-  // Default employee data
-  foreach ($employees as $index => $emp) {
-    $employees[$index]['plus'] = [];
-    $employees[$index]['minus'] = [];
-  }
+      foreach ($emp['deduction'] as $idx => $d) {
+        if ($d['deduction_type'] == 'clockout late penalty') {
+          $clockoutLatePenalty += $d['amount'];
+        }
+        if ($d['deduction_type'] == 'clockout forget') {
+          $clockoutForget += $d['amount'];
+        }
+        if ($d['deduction_type'] === 'alpha-2') {
+          $alpha2 += $d['amount'];
+        }
+        if ($d['deduction_type'] == 'late penalty') {
+          $latePenalty += $d['amount'];
+        }
+        if ($d['deduction_type'] == 'denda sakit') {
+          $sick += $d['amount'];
+        }
+      }
 
-  // Stop here if there are no employees
-  if (empty($employees)) {
-    $data['employees'] = [];
-    $data['thpGrandTotal'] = 0;
+      foreach ($emp['penalties'] as $idx => $p) {
+        $penalty += $p['penalty'];
+      }
+
+
+      $deduction['clockout_late'] = $clockoutLatePenalty;
+      $deduction['clockout_forget'] = $clockoutForget;
+      $deduction['alpha-2'] = $alpha2;
+      $deduction['late_penalty'] = $latePenalty;
+      $deduction['sick'] = $sick;
+      $deduction['penalty'] = $penalty;
+
+      unset($employees[$index]['deduction']);
+     
+      $employees[$index]['minus'][] = ['name' => 'Clockout Late Penalty', 'value' => $clockoutLatePenalty];
+      $employees[$index]['minus'][] = ['name' => 'Clockout Forget', 'value' => $clockoutForget];
+      $employees[$index]['minus'][] = ['name' => 'Alpha-2', 'value' => $alpha2];
+      $employees[$index]['minus'][] = ['name' => 'Late Penalty', 'value' => $latePenalty];
+      $employees[$index]['minus'][] = ['name' => 'Denda sakit', 'value' => $sick];
+      $employees[$index]['minus'][] = ['name' => 'Penalty', 'value' => $penalty];
+    }
+
+    foreach ($employees as $index => $emp) {
+      foreach ($this->db->query("select * from benefit b join employee_benefit eb on b.benefit_id = eb.benefit_id where b.company_id = ? and eb.employee_id = ?", [$company, $emp['pegawai_id']])->result_array() as $idx => $b) {
+        if ($b['value'] > 0) {
+          $employees[$index]['minus'][] = ['name' => $b['benefit_name'], 'value' => $b['value']];
+        }
+      }
+    }
+
+    foreach ($employees as $index => $emp) {
+      $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
+      $akhirBulan = date('Y-m-t', strtotime(date('Y') . '-' . $month . '-01'));
+      $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true])->result_array();
+      $absences = $this->db->query("select * from tx_absensi where pegawai_id = ? and tanggal_absen between ? and ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan])->result_array();
+      foreach ($this->db->query("select * from allowance a join employee_allowance ea on a.allowance_id = ea.allowance_id where a.company_id = ? and ea.employee_id = ? and ea.payroll_period = ?", [$company, $emp['pegawai_id'], $awalBulan])->result_array() as $idx => $a) {
+        if ($a['value'] > 0) {
+          if ($a['period'] == 'monthly') {
+            if ($a['foa']) {
+              if (count(array_filter($recap, fn($r) => $r['isAlpha'] == 1)) < 1) {
+                if ($a['fol']) {
+                  $hasil = array_filter($absences, function ($item) {
+                    return $item['isLate'] == 1;
+                  });
+
+                  // if($emp['pegawai_id'] == '106'){
+                  //   //print_r($a);
+                  //   print_r($absences);
+                  //   print_r($hasil);
+                  //   exit;
+                  // }
+                  if (count($hasil) < 1) {
+                    $employees[$index]['plus'][] = ['name' => $a['name'], 'value' => $a['value']];
+                  }
+                } else {
+                  $employees[$index]['plus'][] = ['name' => $a['name'], 'value' => $a['value']];
+                }
+              }
+            }
+            if ($a['fol']) {
+              $hasil = array_filter($absences, function ($item) {
+                return $item['isLate'] == 1;
+              });
+              if (!$a['foa'] && count($hasil) < 1) {
+                $employees[$index]['plus'][] = ['name' => $a['name'], 'value' => $a['value']];
+              }
+            }
+
+            if (!$a['foa'] && !$a['fol']) {
+              $employees[$index]['plus'][] = ['name' => $a['name'], 'value' => $a['value']];
+            }
+          }
+          if ($a['period'] == 'daily') {
+            if ($a['boa']) {
+              $alphaFilter = count(array_filter($recap, fn($r) => $r['isAlpha'] == 1));
+              $employees[$index]['plus'][] = ['name' => $a['name'], 'value' => $a['value'] * (count($recap) - $alphaFilter)];
+            } else {
+              $employees[$index]['plus'][] = ['name' => $a['name'], 'value' => $a['value'] * count($recap)];
+            }
+          }
+        }
+      }
+    }
+
+    foreach ($employees as $index => $emp) {
+      $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
+      $akhirBulan = date('Y-m-t 23:59:59', strtotime($awalBulan));
+
+      foreach ($this->db->query("select * from reimburse_claim where employee_id = ? and Date(date) between ? and ? and status = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, 'approved'])->result_array() as $idx => $rmb) {
+        $reimburse = $this->db->query("select * from reimburse where reimburse_id = ?", [$rmb['reimburse_id']])->row_array();
+        $employees[$index]['plus'][] = ['name' => $reimburse['reimburse_name'], 'value' => $rmb['value']];
+      }
+    }
+
+    foreach ($employees as $index => $emp) {
+      if (!isset($employees[$index]['plus'])) {
+        $employees[$index]['plus'] = [];
+      }
+      if (!isset($employees[$index]['minus'])) {
+        $employees[$index]['minus'] = [];
+      }
+    }
+
+    foreach ($employees as $index => $emp) {
+
+      
+      $bulan = $month; // 1-12
+      $tahun = date('Y');
+      $isFebruari = $bulan == 2;
+      $isKabisat = checkdate(2, 29, $tahun);
+      $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
+      $akhirBulan = date('Y-m-t', strtotime($awalBulan));
+      $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true])->result_array();
+      $basicIncome = $isFebruari ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 25) : $emp['salary'] / 25;
+
+      $employees[$index]['totalPlus'] = array_sum(array_column($emp['plus'] ?? [], 'value'));
+      $employees[$index]['totalMinus'] = array_sum(array_column($emp['minus'] ?? [], 'value'));
+    
+      $employees[$index]['income'] = (count($recap) * $basicIncome) + $employees[$index]['totalPlus'];
+      $employees[$index]['thp'] = $employees[$index]['income'] - $employees[$index]['totalMinus'];
+
+      
+
+
+      $thpGrandTotal += $employees[$index]['thp'];
+    }
+
+
+    $data['employees'] = $employees;
+    $data['thpGrandTotal'] = $thpGrandTotal;
 
     if ($this->input->get('export') == 'excel') {
       $this->load->view('module/salary_record/excel', $data);
@@ -93,331 +268,13 @@ public function payroll($month, $erpId) {
     }
 
     echo json_encode($data);
-    return;
+
+    // $this->load->view('templates/header', $data);
+    // $this->load->view('templates/sidemenu', $data);
+    // $this->load->view('templates/sidenav', $data);
+    // $this->load->view('module/salary_record/index', $data);
+    // $this->load->view('templates/footer', $data);
+    // $this->load->view('templates/fscript-html-end', $data);
   }
-
-  // Employee IDs and query placeholders
-  $employeeIds = array_column($employees, 'pegawai_id');
-  $placeholders = implode(',', array_fill(0, count($employeeIds), '?'));
-
-  // Group query results by employee ID
-  $groupByEmployee = function ($rows, $field = 'employee_id') {
-    $result = [];
-
-    foreach ($rows as $row) {
-      $result[$row[$field]][] = $row;
-    }
-
-    return $result;
-  };
-
-  // =====================================================
-  // 1. SALARY DEDUCTIONS
-  // =====================================================
-
-  $deductions = $this->db->query(
-    "SELECT * FROM salary_deduction
-     WHERE employee_id IN ($placeholders)
-       AND date BETWEEN ? AND ?",
-    array_merge($employeeIds, [$awalBulan, $akhirBulan])
-  )->result_array();
-
-  $deductionsByEmployee = $groupByEmployee($deductions);
-
-  // =====================================================
-  // 2. WARNINGS / PENALTIES
-  // =====================================================
-
-  $penalties = $this->db->query(
-    "SELECT * FROM warning
-     WHERE employeeId IN ($placeholders)
-       AND (
-         YEAR(expired) > ?
-         OR (YEAR(expired) = ? AND MONTH(expired) >= ?)
-       )",
-    array_merge($employeeIds, [$year, $year, $month])
-  )->result_array();
-
-  $penaltiesByEmployee = $groupByEmployee($penalties, 'employeeId');
-
-  // =====================================================
-  // 3. EMPLOYEE BENEFITS
-  // =====================================================
-
-  $benefits = $this->db->query(
-    "SELECT b.*, eb.employee_id
-     FROM benefit b
-     JOIN employee_benefit eb
-       ON b.benefit_id = eb.benefit_id
-     WHERE b.company_id = ?
-       AND eb.employee_id IN ($placeholders)",
-    array_merge([$companyId], $employeeIds)
-  )->result_array();
-
-  $benefitsByEmployee = $groupByEmployee($benefits);
-
-  // =====================================================
-  // 4. RECAP
-  // =====================================================
-
-  $recaps = $this->db->query(
-    "SELECT * FROM recap
-     WHERE employee_id IN ($placeholders)
-       AND date BETWEEN ? AND ?
-       AND required = 1",
-    array_merge($employeeIds, [$awalBulan, $akhirBulan])
-  )->result_array();
-
-  $recapsByEmployee = $groupByEmployee($recaps);
-
-  // =====================================================
-  // 5. ATTENDANCE
-  // =====================================================
-
-  $absences = $this->db->query(
-    "SELECT * FROM tx_absensi
-     WHERE pegawai_id IN ($placeholders)
-       AND tanggal_absen BETWEEN ? AND ?",
-    array_merge($employeeIds, [$awalBulan, $akhirBulan])
-  )->result_array();
-
-  $absencesByEmployee = $groupByEmployee($absences, 'pegawai_id');
-
-  // =====================================================
-  // 6. ALLOWANCES
-  // =====================================================
-
-  $allowances = $this->db->query(
-    "SELECT a.*, ea.employee_id
-     FROM allowance a
-     JOIN employee_allowance ea
-       ON a.allowance_id = ea.allowance_id
-     WHERE a.company_id = ?
-       AND ea.employee_id IN ($placeholders)
-       AND ea.payroll_period = ?",
-    array_merge([$companyId], $employeeIds, [$awalBulan])
-  )->result_array();
-
-  $allowancesByEmployee = $groupByEmployee($allowances);
-
-  // =====================================================
-  // 7. REIMBURSEMENTS
-  // =====================================================
-
-  $reimbursements = $this->db->query(
-    "SELECT rc.*, r.reimburse_name
-     FROM reimburse_claim rc
-     JOIN reimburse r
-       ON r.reimburse_id = rc.reimburse_id
-     WHERE rc.employee_id IN ($placeholders)
-       AND DATE(rc.date) BETWEEN ? AND ?
-       AND rc.status = ?",
-    array_merge($employeeIds, [$awalBulan, $akhirBulan, 'approved'])
-  )->result_array();
-
-  $reimbursementsByEmployee = $groupByEmployee($reimbursements);
-
-  // =====================================================
-  // 8. PAYROLL CALCULATION
-  // =====================================================
-
-  foreach ($employees as $index => $emp) {
-    $employeeId = $emp['pegawai_id'];
-
-    $employeeDeductions = $deductionsByEmployee[$employeeId] ?? [];
-    $employeePenalties = $penaltiesByEmployee[$employeeId] ?? [];
-    $employeeBenefits = $benefitsByEmployee[$employeeId] ?? [];
-    $employeeRecaps = $recapsByEmployee[$employeeId] ?? [];
-    $employeeAbsences = $absencesByEmployee[$employeeId] ?? [];
-    $employeeAllowances = $allowancesByEmployee[$employeeId] ?? [];
-    $employeeReimbursements = $reimbursementsByEmployee[$employeeId] ?? [];
-
-    // -------------------------------------------------
-    // 8.1 Deduction calculation
-    // -------------------------------------------------
-
-    $deductionTotals = [
-      'clockout_late' => 0,
-      'clockout_forget' => 0,
-      'alpha-2' => 0,
-      'late_penalty' => 0,
-      'sick' => 0,
-      'penalty' => 0,
-    ];
-
-    $deductionTypes = [
-      'clockout late penalty' => 'clockout_late',
-      'clockout forget' => 'clockout_forget',
-      'alpha-2' => 'alpha-2',
-      'late penalty' => 'late_penalty',
-      'denda sakit' => 'sick',
-    ];
-
-    foreach ($employeeDeductions as $d) {
-      $type = $d['deduction_type'];
-
-      if (isset($deductionTypes[$type])) {
-        $key = $deductionTypes[$type];
-        $deductionTotals[$key] += (float) $d['amount'];
-      }
-    }
-
-    foreach ($employeePenalties as $p) {
-      $deductionTotals['penalty'] += (float) $p['penalty'];
-    }
-
-    $deductionLabels = [
-      'clockout_late' => 'Clockout Late Penalty',
-      'clockout_forget' => 'Clockout Forget',
-      'alpha-2' => 'Alpha-2',
-      'late_penalty' => 'Late Penalty',
-      'sick' => 'Denda sakit',
-      'penalty' => 'Penalty',
-    ];
-
-    foreach ($deductionTotals as $key => $value) {
-      $employees[$index]['minus'][] = [
-        'name' => $deductionLabels[$key],
-        'value' => $value,
-      ];
-    }
-
-    // -------------------------------------------------
-    // 8.2 Employee benefits
-    // -------------------------------------------------
-
-    foreach ($employeeBenefits as $b) {
-      if ((float) $b['value'] > 0) {
-        $employees[$index]['minus'][] = [
-          'name' => $b['benefit_name'],
-          'value' => (float) $b['value'],
-        ];
-      }
-    }
-
-    // -------------------------------------------------
-    // 8.3 Attendance statistics
-    // -------------------------------------------------
-
-    $alphaCount = count(array_filter(
-      $employeeRecaps,
-      fn($r) => $r['isAlpha'] == 1
-    ));
-
-    $lateCount = count(array_filter(
-      $employeeAbsences,
-      fn($a) => $a['isLate'] == 1
-    ));
-
-    $recapCount = count($employeeRecaps);
-
-    // -------------------------------------------------
-    // 8.4 Allowance calculation
-    // -------------------------------------------------
-
-    foreach ($employeeAllowances as $a) {
-      $value = (float) $a['value'];
-
-      if ($value <= 0) {
-        continue;
-      }
-
-      // Monthly allowance
-      if ($a['period'] == 'monthly') {
-        $eligible = true;
-
-        if ($a['foa'] && $alphaCount > 0) {
-          $eligible = false;
-        }
-
-        if ($a['fol'] && $lateCount > 0) {
-          $eligible = false;
-        }
-
-        if ($eligible) {
-          $employees[$index]['plus'][] = [
-            'name' => $a['name'],
-            'value' => $value,
-          ];
-        }
-      }
-
-      // Daily allowance
-      if ($a['period'] == 'daily') {
-        $eligibleDays = $recapCount;
-
-        if ($a['boa']) {
-          $eligibleDays -= $alphaCount;
-        }
-
-        $employees[$index]['plus'][] = [
-          'name' => $a['name'],
-          'value' => $value * $eligibleDays,
-        ];
-      }
-    }
-
-    // -------------------------------------------------
-    // 8.5 Reimbursements
-    // -------------------------------------------------
-
-    foreach ($employeeReimbursements as $rmb) {
-      $employees[$index]['plus'][] = [
-        'name' => $rmb['reimburse_name'],
-        'value' => (float) $rmb['value'],
-      ];
-    }
-
-    // -------------------------------------------------
-    // 8.6 Basic income
-    // -------------------------------------------------
-
-    $isFebruary = $month == 2;
-    $isLeapYear = checkdate(2, 29, $year);
-
-    $divisor = $isFebruary
-      ? ($isLeapYear ? 24 : 25)
-      : 25;
-
-    $basicIncome = (float) $emp['salary'] / $divisor;
-
-    // -------------------------------------------------
-    // 8.7 Total income and deductions
-    // -------------------------------------------------
-
-    $totalPlus = array_sum(
-      array_column($employees[$index]['plus'], 'value')
-    );
-
-    $totalMinus = array_sum(
-      array_column($employees[$index]['minus'], 'value')
-    );
-
-    $income = ($recapCount * $basicIncome) + $totalPlus;
-
-    $thp = $income - $totalMinus;
-
-    $employees[$index]['totalPlus'] = $totalPlus;
-    $employees[$index]['totalMinus'] = $totalMinus;
-    $employees[$index]['income'] = $income;
-    $employees[$index]['thp'] = $thp;
-
-    $thpGrandTotal += $thp;
-  }
-
-  // =====================================================
-  // 9. RESPONSE
-  // =====================================================
-
-  $data['employees'] = $employees;
-  $data['thpGrandTotal'] = $thpGrandTotal;
-
-  if ($this->input->get('export') == 'excel') {
-    $this->load->view('module/salary_record/excel', $data);
-    return;
-  }
-
-  echo json_encode($data);
-}
 
 }
