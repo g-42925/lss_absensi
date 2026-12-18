@@ -80,8 +80,9 @@ class Erp extends CI_Controller{
       ],
     ];
 
-    $companyData = $this->db->query("select * from companies where id = ?", [$erpId])->row_array();
+    $companyData = $this->db->query("select * from companies where erpId = ?", [$erpId])->row_array();
     $spPolicy = $companyData['sp_deduction_policy'] ?? 'tiap_bulan';
+    $company = $companyData['id'];
 
 
     $awalBulan = date('Y-m-01', strtotime(sprintf('%04d-%02d-01', date('Y'), $month)));
