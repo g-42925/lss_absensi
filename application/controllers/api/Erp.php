@@ -21,23 +21,10 @@ class Erp extends CI_Controller{
     echo json_encode($employeeList);
   }
   
-  public function payroll($erpId,$year,$month){
-    header('Access-Control-Allow-Origin: http://192.168.1.29:3000');
-    header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
-
-    if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-        http_response_code(204);
-        exit;
-    }
-
-    $data['htmlpagejs'] = 'none';
-    $data['nmenu']      = 'Rekap Gaji';
-    $data['title']      = 'Rekap Gaji';
-    $data['namalabel']  = $data['title'];
-    $data['auth']       = authUser();
-
+  public function payroll($month,$erpId){
     $data['filter'] = $month;
+
+    $data['period'] = date('F Y', strtotime(date('Y') . '-' . $month . '-01'));
 
     $thpGrandTotal = 0;
 
@@ -92,9 +79,9 @@ class Erp extends CI_Controller{
       ],
     ];
 
-    $company = $this->db->query("select * from companies where erpId = ?",[$erpId])->row_array();
-    //$companyData = $this->db->query("select * from companies where id = ?", [$company['id']])->row_array();
-    //$spPolicy = $companyData['sp_deduction_policy'] ?? 'tiap_bulan';
+    $companyData = $this->db->query("select * from companies where erpId = ?", [$company])->row_array();
+    $spPolicy = $companyData['sp_deduction_policy'] ?? 'tiap_bulan';
+
 
     $awalBulan = date('Y-m-01', strtotime(sprintf('%04d-%02d-01', date('Y'), $month)));
     $akhirBulan = date('Y-m-t', strtotime(sprintf('%04d-%02d-01', date('Y'), $month)));
@@ -102,13 +89,14 @@ class Erp extends CI_Controller{
     $employees = $this->db->query(
       "SELECT * FROM m_pegawai 
        WHERE company_id = ? 
-         AND startWorkingAt <= ? AND (endWorkingAt IS NULL OR endWorkingAt >= ?)",
-      [$company['id'], $akhirBulan]
+         AND startWorkingAt <= ? 
+         AND (endWorkingAt IS NULL OR endWorkingAt >= ?)",
+      [$company, $akhirBulan, $awalBulan]
     )->result_array();
 
     foreach ($employees as $index => $emp) {
-      $awalBulan = date('Y-' . $month . '-01');
-      $akhirBulan = date('Y-' . $month . '-t');
+      $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month));
+      $akhirBulan = date('Y-m-t', strtotime(date('Y') . '-' . $month));
       $deduction = $this->db->query("select * from salary_deduction where employee_id = $emp[pegawai_id] and date between '$awalBulan' and '$akhirBulan'")->result_array();
       $employees[$index]['deduction'] = $deduction;
       $penalties = $this->db->query("SELECT * FROM warning WHERE MONTH(expired) >= {$data['filter']} AND employeeId = $emp[pegawai_id]")->result_array();
@@ -131,7 +119,7 @@ class Erp extends CI_Controller{
         if ($d['deduction_type'] == 'clockout forget') {
           $clockoutForget += $d['amount'];
         }
-        if ($d['deduction_type'] == 'alpha-2') {
+        if ($d['deduction_type'] === 'alpha-2') {
           $alpha2 += $d['amount'];
         }
         if ($d['deduction_type'] == 'late penalty') {
@@ -165,7 +153,7 @@ class Erp extends CI_Controller{
     }
 
     foreach ($employees as $index => $emp) {
-      foreach ($this->db->query("select * from benefit b join employee_benefit eb on b.benefit_id = eb.benefit_id where b.company_id = ? and eb.employee_id = ?", [$company['id'], $emp['pegawai_id']])->result_array() as $idx => $b) {
+      foreach ($this->db->query("select * from benefit b join employee_benefit eb on b.benefit_id = eb.benefit_id where b.company_id = ? and eb.employee_id = ?", [$company, $emp['pegawai_id']])->result_array() as $idx => $b) {
         if ($b['value'] > 0) {
           $employees[$index]['minus'][] = ['name' => $b['benefit_name'], 'value' => $b['value']];
         }
@@ -177,7 +165,7 @@ class Erp extends CI_Controller{
       $akhirBulan = date('Y-m-t', strtotime(date('Y') . '-' . $month . '-01'));
       $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true])->result_array();
       $absences = $this->db->query("select * from tx_absensi where pegawai_id = ? and tanggal_absen between ? and ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan])->result_array();
-      foreach ($this->db->query("select * from allowance a join employee_allowance ea on a.allowance_id = ea.allowance_id where a.company_id = ? and ea.employee_id = ?", [$company['id'], $emp['pegawai_id']])->result_array() as $idx => $a) {
+      foreach ($this->db->query("select * from allowance a join employee_allowance ea on a.allowance_id = ea.allowance_id where a.company_id = ? and ea.employee_id = ? and ea.payroll_period = ?", [$company, $emp['pegawai_id'], $awalBulan])->result_array() as $idx => $a) {
         if ($a['value'] > 0) {
           if ($a['period'] == 'monthly') {
             if ($a['foa']) {
@@ -246,19 +234,25 @@ class Erp extends CI_Controller{
     }
 
     foreach ($employees as $index => $emp) {
+
+      
       $bulan = $month; // 1-12
       $tahun = date('Y');
       $isFebruari = $bulan == 2;
       $isKabisat = checkdate(2, 29, $tahun);
       $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
       $akhirBulan = date('Y-m-t', strtotime($awalBulan));
-      $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true])->num_rows();
-      $basicIncome = $isFebruari ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 25) : $emp['salary'] / 26;
+      $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true])->result_array();
+      $basicIncome = $isFebruari ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 25) : $emp['salary'] / 25;
 
       $employees[$index]['totalPlus'] = array_sum(array_column($emp['plus'] ?? [], 'value'));
       $employees[$index]['totalMinus'] = array_sum(array_column($emp['minus'] ?? [], 'value'));
-      $employees[$index]['income'] = ($recap * $basicIncome) + array_sum(array_column($emp['plus'] ?? [], 'value'));
+    
+      $employees[$index]['income'] = (count($recap) * $basicIncome) + $employees[$index]['totalPlus'];
       $employees[$index]['thp'] = $employees[$index]['income'] - $employees[$index]['totalMinus'];
+
+      
+
 
       $thpGrandTotal += $employees[$index]['thp'];
     }
@@ -266,8 +260,14 @@ class Erp extends CI_Controller{
 
     $data['employees'] = $employees;
     $data['thpGrandTotal'] = $thpGrandTotal;
-    
-    echo json_encode($data);
+
+    if ($this->input->get('export') == 'excel') {
+      $this->load->view('module/salary_record/excel', $data);
+      return;
+    }
+
+
+    return $data
   }
 
 }

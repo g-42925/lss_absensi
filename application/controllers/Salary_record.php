@@ -279,7 +279,7 @@ class Salary_record extends MY_Controller
     $this->load->view('templates/fscript-html-end', $data);
   }
 
-    public function filter($month){
+  public function filter($month){
 
     $data['htmlpagejs'] = 'none';
     $data['nmenu']      = 'Rekap Gaji';
