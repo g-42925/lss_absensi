@@ -7,8 +7,8 @@
         <h5 class="card-title mb-0">Evaluasi KPI Karyawan</h5>
         <small class="text-muted">Karyawan: <strong><?= htmlspecialchars($pegawai['nama_pegawai']); ?></strong> (<?= htmlspecialchars($pegawai['nik']); ?>)</small>
       </div>
-      <a href="<?= base_url('karyawan/data'); ?>" class="btn btn-sm btn-label-secondary">
-        <i class="ti ti-arrow-left me-1"></i> Kembali ke Data Karyawan
+      <a href="<?= base_url('kpi_evaluation'); ?>" class="btn btn-sm btn-label-secondary">
+        <i class="ti ti-arrow-left me-1"></i> Kembali ke KPI Evaluasi
       </a>
     </div>
     <div class="card-body mt-3">
