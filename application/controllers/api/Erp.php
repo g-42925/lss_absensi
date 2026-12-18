@@ -22,6 +22,8 @@ class Erp extends CI_Controller{
   }
   
   public function payroll($month,$erpId){
+    echo $month;
+    echo "<br>";
     echo $erpId;
   //   $data['filter'] = $month;
 
