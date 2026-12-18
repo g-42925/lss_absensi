@@ -63,7 +63,7 @@ public function payroll($month, $erpId) {
     return;
   }
 
-  $companyId = $company['company_id'];
+  $companyId = $company['id'];
 
   // Employees
   $employees = $this->db->query(
