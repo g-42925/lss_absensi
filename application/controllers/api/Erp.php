@@ -267,7 +267,7 @@ class Erp extends CI_Controller{
     }
 
 
-    return $data;
+    echo json_encode($data);
 }
 
 }
