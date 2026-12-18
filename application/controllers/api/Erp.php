@@ -21,8 +21,8 @@ class Erp extends CI_Controller{
     echo json_encode($employeeList);
   }
   
-  public function payroll($month){
-    echo $month;
+  public function payroll($month,$erpId){
+    echo $erpId;
   //   $data['filter'] = $month;
 
   //   $data['period'] = date('F Y', strtotime(date('Y') . '-' . $month . '-01'));
