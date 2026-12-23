@@ -22,7 +22,7 @@ class Erp extends CI_Controller{
   }
 
 
-  function payroll($month){
+  function payroll($month,$erpId){
 
     $data['htmlpagejs'] = 'none';
     $data['nmenu']      = 'Rekap Gaji';
@@ -87,8 +87,8 @@ class Erp extends CI_Controller{
       ],
     ];
 
-    $company = 7;
-    $companyData = $this->db->query("select * from companies where id = ?", [$company])->row_array();
+    $company = $this->db->query("select * from companies where erpId = ?", [$erpId])->row_array();
+    $companyData = $this->db->query("select * from companies where id = ?", [$company['id']])->row_array();
     $spPolicy = $companyData['sp_deduction_policy'] ?? 'tiap_bulan';
 
 
