@@ -88,7 +88,7 @@ class Erp extends CI_Controller{
     ];
 
     $company = $this->db->query("select * from companies where erpId = ?", [$erpId])->row_array();
-    $company = $company['id']
+    $company = $company['id'];
     $companyData = $this->db->query("select * from companies where id = ?", [$company])->row_array();
     $spPolicy = $companyData['sp_deduction_policy'] ?? 'tiap_bulan';
 
