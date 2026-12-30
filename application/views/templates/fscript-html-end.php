@@ -268,6 +268,38 @@
         }
     </script>
 
+    <!-- Mobile UX: bungkus tabel yang belum responsif agar bisa di-scroll horizontal -->
+    <script>
+      (function () {
+        function wrapBareTables() {
+          var tables = document.querySelectorAll('table.table, table#dataTable, table.dataTable');
+          for (var i = 0; i < tables.length; i++) {
+            var table = tables[i];
+            if (table.closest('.table-responsive')) continue;
+            var parent = table.parentElement;
+            if (!parent) continue;
+            var target = table;
+            if (parent.classList.contains('dataTables_wrapper') || parent.classList.contains('dt-container')) {
+              target = parent;
+            }
+            if (target.closest('.table-responsive')) continue;
+            var holder = target.parentElement;
+            if (!holder || holder.classList.contains('mobile-table-scroll')) continue;
+            var wrap = document.createElement('div');
+            wrap.className = 'table-responsive mobile-table-scroll';
+            holder.insertBefore(wrap, target);
+            wrap.appendChild(target);
+          }
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', wrapBareTables);
+        } else {
+          wrapBareTables();
+        }
+        window.addEventListener('load', wrapBareTables);
+      })();
+    </script>
+
     <!-- PWA: Service Worker Registration -->
     <script>
       (function () {

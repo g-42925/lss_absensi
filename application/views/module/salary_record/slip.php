@@ -15,6 +15,9 @@
 
   #slipContent { width: 100%; }
 
+  .slip-header       { display: flex; align-items: center; justify-content: center; gap: 4mm; }
+  .slip-logo         { width: 18mm; height: 18mm; flex: none; object-fit: contain; }
+  .slip-company-info { text-align: left; }
   .slip-company   { font-size: 13pt; font-weight: 700; line-height: 1.15; }
   .slip-address   { font-size: 7pt; color: #6b7280; }
   .slip-title     { font-size: 10pt; font-weight: 700; letter-spacing: 0.12em; }
@@ -27,6 +30,17 @@
   .slip-thp-label { font-size: 8pt; font-weight: 600; letter-spacing: 0.04em; }
   .slip-thp       { font-size: 14pt; font-weight: 700; }
   .slip-num       { font-variant-numeric: tabular-nums; }
+
+  @media screen and (max-width: 640px) {
+    .container-xxl .mx-auto { max-width: 100% !important; }
+    .slip-sheet {
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      padding: 5mm 4mm;
+    }
+    .slip-sheet .flex.gap-4 { gap: 0.75rem; }
+  }
 
   @media print {
     @page {
@@ -79,8 +93,13 @@
       <div id="slipContent">
       <!-- Header -->
       <div class="text-center border-b-2 border-gray-900 pb-2 mb-2">
-        <div class="slip-company"><?= $cmp['company_name'] ?></div>
-        <div class="slip-address"><?= $cmp['address'] ?></div>
+        <div class="slip-header">
+          <img class="slip-logo" src="<?= base_url('assets/temp/assets/logo/client/logo_5.png'); ?>" alt="Logo perusahaan">
+          <div class="slip-company-info">
+            <div class="slip-company"><?= $cmp['company_name'] ?></div>
+            <div class="slip-address"><?= $cmp['address'] ?></div>
+          </div>
+        </div>
       </div>
 
       <!-- Judul -->

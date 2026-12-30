@@ -10,11 +10,13 @@
         <?=$this->session->flashdata('message');?>
         <div class="row g-3">
         <div class="col-xl-6 col-lg-6 col-md-6 col-sm-6">
-            <label class="form-label" for="multicol-country">Karyawan<i class="text-danger">*</i></label>
-            <div class="pb-2" style="position: absolute; top:15px; right:30px;">
-              <button type="button" class="btn btn-outline-primary btn-sm ft-11" onclick="selectAll()">Select All</button>
-              <button type="button" class="btn btn-outline-warning btn-sm ft-11" onclick="deselectAll()">
-                <i class="ti ti-trash ft-12"></i>&nbsp;&nbsp;All</button>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+              <label class="form-label mb-0" for="multicol-country">Karyawan<i class="text-danger">*</i></label>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm ft-11" onclick="selectAll()">Select All</button>
+                <button type="button" class="btn btn-outline-warning btn-sm ft-11" onclick="deselectAll()">
+                  <i class="ti ti-trash ft-12"></i>&nbsp;&nbsp;All</button>
+              </div>
             </div>
             <select class="select2 select2s form-select" id="my-select-kary" name="idp[]" required multiple>
               <?php foreach ($karyawan as $row) : ?>

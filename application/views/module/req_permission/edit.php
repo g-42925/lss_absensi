@@ -38,11 +38,13 @@
       <form class="card-body" action="<?=base_url('req_permission/edit_proses/'.$edit['request_izin_id']);?>" method="POST" enctype="multipart/form-data">
         <div class="row g-3" id="printArea">
           <div class="col-xl-12 col-md-12">
-            <label class="no-print-alt form-label" for="multicol-country">Karyawan<i class="text-danger">*</i></label>
-            <div class="no-print pb-2" style="position: absolute; top:15px; right:30px;">
-              <button type="button" class="btn btn-outline-primary btn-sm ft-11" onclick="selectAll()">Select All</button>
-              <button type="button" class="btn btn-outline-warning btn-sm ft-11" onclick="deselectAll()">
-                <i class="ti ti-trash ft-12"></i>&nbsp;&nbsp;All</button>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+              <label class="no-print-alt form-label mb-0" for="multicol-country">Karyawan<i class="text-danger">*</i></label>
+              <div class="no-print d-flex gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm ft-11" onclick="selectAll()">Select All</button>
+                <button type="button" class="btn btn-outline-warning btn-sm ft-11" onclick="deselectAll()">
+                  <i class="ti ti-trash ft-12"></i>&nbsp;&nbsp;All</button>
+              </div>
             </div>
             <select class="select2 select2s form-select" id="my-select-kary" name="idp[]" required multiple>
               <option selected value="<?= $karyawan['pegawai_id'] ?>" data-foo="<?= $karyawan['pegawai_id'] ?>"><?= $karyawan['nama_pegawai'] ?></option>
