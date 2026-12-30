@@ -549,6 +549,36 @@ class Salary_record extends MY_Controller
     $data['auth']       = authUser();
 
     $company = $this->session->userdata('company_id');
+
+    if ($empId === 'selected') {
+      $employeeIds = array_values(array_unique(array_filter(array_map('intval', (array) $this->input->post('employee_ids')), function ($id) {
+        return $id > 0;
+      })));
+      $monthNumber = ctype_digit((string) $month) ? (int) $month : 0;
+
+      if ($monthNumber < 1 || $monthNumber > 12 || empty($employeeIds)) {
+        redirect('salary_record/filter/' . max(1, min(12, $monthNumber)));
+        return;
+      }
+
+      $employees = $this->db->where('company_id', $company)
+        ->where_in('pegawai_id', $employeeIds)
+        ->get('m_pegawai')
+        ->result_array();
+
+      if (empty($employees)) {
+        show_error('Slip yang dipilih tidak ditemukan.', 404);
+        return;
+      }
+
+      $data['slipUrls'] = array_map(function ($employee) use ($monthNumber) {
+        return site_url('salary_record/slip/' . $monthNumber . '/' . (int) $employee['pegawai_id']) . '?embed=1';
+      }, $employees);
+      $data['title'] = 'Cetak Slip Gaji';
+      $this->load->view('module/salary_record/slip_batch', $data);
+      return;
+    }
+
     $monthList = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
     $employee = $this->db->query("select * from m_pegawai where company_id = $company and pegawai_id = $empId")->row_array();
@@ -724,6 +754,15 @@ class Salary_record extends MY_Controller
     $data['pst'] = $this->db->query("select * from position where id = ?", [$employee['position_id']])->row_array();
 
     $data['periode'] = $monthList[$month - 1] . ' ' . $tahun;
+
+    if ($this->input->get('embed') === '1') {
+      $data['batchEmbed'] = true;
+      $this->load->view('templates/header', $data);
+      echo '<body>';
+      $this->load->view('module/salary_record/slip', $data);
+      echo '</body></html>';
+      return;
+    }
 
     $this->load->view('templates/header', $data);
     $this->load->view('templates/sidemenu', $data);

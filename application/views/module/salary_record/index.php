@@ -13,6 +13,9 @@
         </p>
       </div>
       <div class="ml-auto">
+        <button type="submit" form="selectedSlipsForm" id="printSelectedSlips" disabled class="mr-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow disabled:cursor-not-allowed disabled:opacity-50">
+          Cetak Slip Terpilih (<span id="selectedSlipCount">0</span>)
+        </button>
         <select onchange="filter(this.value)" class="rounded-md border border-gray-200 px-4 py-2 text-sm">
           <?php foreach($months as $month): ?>
             <option <?= $filter == $month['key'] ? 'selected' : '' ?> value="<?= $month['key'] ?>"><?= $month['month'] ?></option>
@@ -24,6 +27,8 @@
       </div>
     </div>
 
+    <form id="selectedSlipsForm" method="post" target="_blank" action="<?= base_url('salary_record/slip/'.$filter.'/selected') ?>"></form>
+
     <!-- Table -->
     <div class="overflow-x-auto rounded-md bg-white shadow">
       <table class="min-w-full border-collapse">
@@ -31,6 +36,9 @@
         <!-- Head -->
         <thead class="bg-gray-50">
           <tr class="border-b">
+            <th class="px-4 py-4 text-left text-sm font-semibold text-gray-700">
+              <input type="checkbox" id="selectAllSlips" aria-label="Pilih semua slip">
+            </th>
             <th class="px-4 py-4 text-left text-sm font-semibold text-gray-700">
               Karyawan
             </th>
@@ -77,6 +85,9 @@
         <tbody class="divide-y divide-gray-100">
           <?php foreach($employees as $index => $emp): ?>
             <tr>
+              <td class="px-4 py-4">
+                <input type="checkbox" class="slip-checkbox" name="employee_ids[]" value="<?= (int) $emp['pegawai_id'] ?>" form="selectedSlipsForm" aria-label="Pilih slip <?= html_escape($emp['nama_pegawai']) ?>">
+              </td>
               <td class="px-4 py-4">
                 <div>
                   <p class="font-semibold text-gray-800">
@@ -164,6 +175,25 @@
 </div>
 
 <script>
+  const slipCheckboxes = Array.from(document.querySelectorAll('.slip-checkbox'));
+  const selectAllSlips = document.getElementById('selectAllSlips');
+  const printSelectedSlips = document.getElementById('printSelectedSlips');
+  const selectedSlipCount = document.getElementById('selectedSlipCount');
+
+  function updateSelectedSlips() {
+    const selectedCount = slipCheckboxes.filter(checkbox => checkbox.checked).length;
+    selectedSlipCount.textContent = selectedCount;
+    printSelectedSlips.disabled = selectedCount === 0;
+    selectAllSlips.checked = slipCheckboxes.length > 0 && selectedCount === slipCheckboxes.length;
+    selectAllSlips.indeterminate = selectedCount > 0 && selectedCount < slipCheckboxes.length;
+  }
+
+  slipCheckboxes.forEach(checkbox => checkbox.addEventListener('change', updateSelectedSlips));
+  selectAllSlips.addEventListener('change', () => {
+    slipCheckboxes.forEach(checkbox => { checkbox.checked = selectAllSlips.checked; });
+    updateSelectedSlips();
+  });
+
   function filter(month){
     window.location.href = "<?= base_url('salary_record/filter/') ?>" + month;
   }

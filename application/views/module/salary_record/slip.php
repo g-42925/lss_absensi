@@ -31,6 +31,13 @@
   .slip-thp       { font-size: 14pt; font-weight: 700; }
   .slip-num       { font-variant-numeric: tabular-nums; }
 
+  <?php if (!empty($batchEmbed)): ?>
+  html, body { width: 148mm; min-width: 148mm; margin: 0; padding: 0; overflow: hidden; }
+  .container-xxl { width: 148mm !important; max-width: 148mm !important; margin: 0 !important; padding: 0 !important; }
+  .slip-sheet { margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  .no-print { display: none !important; }
+  <?php endif; ?>
+
   @media screen and (max-width: 640px) {
     .container-xxl .mx-auto { max-width: 100% !important; }
     .slip-sheet {
@@ -44,7 +51,7 @@
 
   @media print {
     @page {
-      size: 148mm 210mm; /* setengah A4 (A5 potret) */
+      size: <?= !empty($batchEmbed) ? 'auto' : '148mm 210mm' ?>; /* A5 untuk cetak tunggal */
       margin: 0;
     }
 
