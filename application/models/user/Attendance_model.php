@@ -540,23 +540,39 @@ WHERE b.pegawai_id = '100'
 
         foreach ($result as $row) {
             $division = $this->db->query("select * from divisions where id = ?", [$row['division_id']])->row_array();
-
             $lastDefaultStatus = $this->db->query("SELECT * FROM tx_absensi where pegawai_id = ? ORDER BY tanggal_absen DESC LIMIT 1", [$row['pid']])->row_array();
+            $baseDate = !empty($lastDefaultStatus['tanggal_absen'])
+                ? $lastDefaultStatus['tanggal_absen']
+                : (!empty($row['tanggal_absen']) ? $row['tanggal_absen'] : $tgl);
+            $row['tolerance'] = new DateTime($baseDate . ' 00:00:00');
+            $row['limit'] = clone $row['tolerance'];
 
-            $workSystem = explode("-", $division['work_system']);
+            if (!empty($division['work_system'])) {
+                $workSystem = explode('-', $division['work_system']);
+                $clockIn = '';
+                $tardinessTolerance = 0;
 
-            if ($workSystem[0] == "s") {
-                $shift = $this->db->query("select * from employee_shift es join shift_detail sd on es.shift_detail_id = sd.shift_detail_id where employee_id = ?", [$row['pid']])->row_array();
-                $dateTime1 = new DateTime($lastDefaultStatus['tanggal_absen'] . ' ' . $shift['clock_in']);
-                $row['tolerance'] = (clone $dateTime1)->modify("+{$shift['tardiness_tolerance']} minutes");
-                $row['limit'] = (clone $row['tolerance'])->modify("+{$division['restriction']} minutes");
+                if ($workSystem[0] === 's') {
+                    $shift = $this->db->query(
+                        "select * from employee_shift es join shift_detail sd on es.shift_detail_id = sd.shift_detail_id where employee_id = ?",
+                        [$row['pid']]
+                    )->row_array();
+                    $clockIn = $shift['clock_in'] ?? '';
+                    $tardinessTolerance = $shift['tardiness_tolerance'] ?? 0;
+                } elseif (isset($workSystem[1])) {
+                    $pattern = $this->db->query(
+                        "select * from m_pola_kerja mpk join m_pola_kerja_det mpkd on mpk.pola_kerja_id = mpkd.pola_kerja_id where mpk.pola_kerja_id = ? and is_day = ?",
+                        [$workSystem[1], $today]
+                    )->row_array();
+                    $clockIn = $pattern['jam_masuk'] ?? '';
+                    $tardinessTolerance = $pattern['toleransi_terlambat'] ?? 0;
+                }
 
-            }
-            else {
-                $pattern = $this->db->query("select * from m_pola_kerja mpk join m_pola_kerja_det mpkd on mpk.pola_kerja_id = mpkd.pola_kerja_id where mpk.pola_kerja_id = ? and is_day = ?", [$workSystem[1], $today])->row_array();
-                $dateTime1 = new DateTime($lastDefaultStatus['tanggal_absen'] . ' ' . $pattern['jam_masuk']);
-                $row['tolerance'] = (clone $dateTime1)->modify("+{$pattern['toleransi_terlambat']} minutes");
-                $row['limit'] = (clone $row['tolerance'])->modify("+{$division['restriction']} minutes");
+                if ($clockIn !== '') {
+                    $dateTime1 = new DateTime($baseDate . ' ' . $clockIn);
+                    $row['tolerance'] = (clone $dateTime1)->modify('+' . (int) $tardinessTolerance . ' minutes');
+                    $row['limit'] = (clone $row['tolerance'])->modify('+' . (int) ($division['restriction'] ?? 0) . ' minutes');
+                }
             }
 
             // Saat mode rentang, tanggal mulai kerja lama tetap perlu diperiksa
