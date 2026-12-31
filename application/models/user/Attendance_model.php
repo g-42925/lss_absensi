@@ -456,6 +456,17 @@ WHERE b.pegawai_id = '100'
         }
 
 
+        // Gunakan tanggal absensi aktual agar filter rentang memeriksa masa kerja
+        // untuk setiap baris tanggal, bukan hanya tanggal awal filter.
+        $attendanceDate = "COALESCE(DATE(b.tanggal_absen), '$tgl')";
+        $query = str_replace('a.tanggal_mulai_kerja', 'a.startWorkingAt AS tanggal_mulai_kerja', $query);
+        $query = str_replace(
+            "(a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')",
+            "(NULLIF(TRIM(a.endWorkingAt), '') IS NULL OR a.endWorkingAt = '0000-00-00' OR DATE(a.endWorkingAt) >= $attendanceDate)",
+            $query
+        );
+        $query .= " AND (NULLIF(TRIM(a.startWorkingAt), '') IS NULL OR DATE(a.startWorkingAt) <= $attendanceDate)";
+
         $result = $this->db->query($query)->result_array();
 
         foreach ($result as $row) {
@@ -548,12 +559,10 @@ WHERE b.pegawai_id = '100'
                 $row['limit'] = (clone $row['tolerance'])->modify("+{$division['restriction']} minutes");
             }
 
-            if ($tgl >= $row['tanggal_mulai_kerja']) {
-
-                // Gunakan tanggal_absen per baris (bukan $tgl) agar saat mode range
-                // setiap baris dicek status izinnya sesuai tanggal absen masing-masing,
-                // bukan hanya tanggal awal filter.
-                $rowTgl = !empty($row['tanggal_absen']) ? $row['tanggal_absen'] : $tgl;
+            // Saat mode rentang, tanggal mulai kerja lama tetap perlu diperiksa
+            // terhadap tanggal absensi baris tersebut.
+            $rowTgl = !empty($row['tanggal_absen']) ? $row['tanggal_absen'] : $tgl;
+            if (empty($row['tanggal_mulai_kerja']) || $rowTgl >= $row['tanggal_mulai_kerja']) {
 
                 // Kondisi: $rowTgl sama dengan tanggal_request,
                 // ATAU $rowTgl jatuh di antara tanggal_request dan tanggal_request_end (multi-hari).
