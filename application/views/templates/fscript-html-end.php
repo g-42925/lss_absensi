@@ -156,6 +156,82 @@
             "lengthMenu": [[50, 75, 100, -1], [50, 75, 100, "All"]]
           }); // ID From dataTable 
 
+          $(document).on('submit', '.attendance-filter-form, .attendance-record-filter-form', async function (event) {
+            const submitter = event.originalEvent && event.originalEvent.submitter;
+            if (submitter && submitter.name === 'export') return;
+
+            event.preventDefault();
+            const form = this;
+            const searchButton = form.querySelector('button[type="submit"]:not([name="export"])');
+            const originalButtonText = searchButton ? searchButton.textContent : '';
+            const query = new URLSearchParams(new FormData(form));
+            const requestUrl = new URL(form.action, window.location.href);
+            requestUrl.search = query.toString();
+
+            if (searchButton) {
+              searchButton.disabled = true;
+              searchButton.textContent = 'Mencari...';
+            }
+
+            try {
+              const response = await fetch(requestUrl.href, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+              });
+              if (!response.ok) throw new Error('Pencarian gagal. Silakan coba lagi.');
+
+              const html = await response.text();
+              const parsedDocument = new DOMParser().parseFromString(html, 'text/html');
+              const newForm = parsedDocument.querySelector('.attendance-filter-form, .attendance-record-filter-form');
+              const newResults = parsedDocument.querySelector('.card-datatable');
+              const currentResults = document.querySelector('.card-datatable');
+              if (!newForm || !newResults || !currentResults) {
+                throw new Error('Respons pencarian tidak dapat ditampilkan.');
+              }
+
+              const table = currentResults.querySelector('table');
+              if (table && $.fn.DataTable.isDataTable(table)) {
+                $(table).DataTable().destroy();
+              }
+
+              form.innerHTML = newForm.innerHTML;
+              currentResults.innerHTML = newResults.innerHTML;
+
+              currentResults.querySelectorAll('script').forEach(oldScript => {
+                const script = document.createElement('script');
+                script.textContent = oldScript.textContent;
+                oldScript.replaceWith(script);
+              });
+
+              const refreshedTable = currentResults.querySelector('table');
+              if (refreshedTable) {
+                const tableOptions = {
+                  ordering: false,
+                  scrollX: true,
+                  scrollCollapse: true,
+                  lengthMenu: [[50, 75, 100, -1], [50, 75, 100, 'All']]
+                };
+                if (refreshedTable.id === 'dataTableatt2') {
+                  tableOptions.fixedColumns = { left: 1, right: 1 };
+                } else {
+                  tableOptions.fixedColumns = true;
+                }
+                $(refreshedTable).DataTable(tableOptions);
+              }
+              $('[data-toggle="tooltip"]').tooltip();
+              $('[data-toggle="popover"]').popover();
+              history.replaceState(null, '', requestUrl.href);
+            } catch (error) {
+              window.alert(error.message || 'Terjadi kesalahan saat mencari data.');
+            } finally {
+              const activeSearchButton = form.querySelector('button[type="submit"]:not([name="export"])');
+              if (activeSearchButton) {
+                activeSearchButton.disabled = false;
+                activeSearchButton.textContent = originalButtonText || 'search';
+              }
+            }
+          });
+
           setTimeout(() => {
             $('.dataTables_filter .form-control').removeClass('form-control-sm');
             $('.dataTables_length .form-select').removeClass('form-select-sm');

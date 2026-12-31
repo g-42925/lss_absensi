@@ -3,7 +3,7 @@
   <!-- Users List Table -->
   <div class="card">
     <div class="card-header border-bottom flex flex-col gap-3">
-      <form method="get" action="<?= base_url().'/attendance/filter' ?>" class="flex flex-row w-full gap-3">
+      <form method="get" action="<?= base_url('attendance/filter') ?>" class="attendance-filter-form flex flex-row w-full gap-3">
         <select name="divisionId" class="w-full p-3 rounded-md border-2 border-black appearance-none">
           <option value="all">All</option>            
           <?php foreach ($divisions as $row): ?>
@@ -26,7 +26,7 @@
 
         <input value="" name="keyword" type="text" placeholder="card id or name" class="w-full p-3 rounded-md border-2 border-black"/>
 
-        <button class="bg-black text-white p-3 rounded-md">search</button>
+        <button type="submit" class="bg-black text-white p-3 rounded-md">search</button>
       </form>
     </div>
     <div class="card-datatable table-responsive">

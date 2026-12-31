@@ -4,7 +4,7 @@
   <div class="card">
   <div class="card">
     <div class="card-header border-bottom flex flex-col gap-3">
-      <form method="get" action="<?= base_url().'/attendance/filter' ?>" class="flex flex-row w-full gap-3">
+      <form method="get" action="<?= base_url('attendance/filter') ?>" class="attendance-filter-form flex flex-row w-full gap-3">
         <select name="divisionId" class="w-full p-3 rounded-md border-2 border-black appearance-none">
           <option value="all">All</option>            
           <?php foreach ($divisions as $row): ?>
@@ -25,7 +25,7 @@
         <input value="<?= $date ?>" name="date" type="date" class="w-full p-3 rounded-md border-2 border-black"/>
         <input value="<?= $until ?>" name="until" type="date" class="w-full p-3 rounded-md border-2 border-black"/>
         <input value="<?= $key ?>" name="keyword" type="text" placeholder="nik or name" class="w-full p-3 rounded-md border-2 border-black"/> 
-        <button class="bg-black text-white p-3 rounded-md">search</button>
+        <button type="submit" class="bg-black text-white p-3 rounded-md">search</button>
         <button name="export" value="excel" type="submit" class="bg-green-600 text-white p-3 rounded-md">Save</button>
       </form>
     </div>

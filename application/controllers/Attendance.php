@@ -114,6 +114,11 @@ class Attendance extends MY_Controller {
             return;
         }
 
+        if ($this->input->is_ajax_request()) {
+            $this->load->view('module/attendance/filter', $data);
+            return;
+        }
+
         $this->load->view('templates/header', $data);
         $this->load->view('templates/sidemenu', $data);
         $this->load->view('templates/sidenav', $data);

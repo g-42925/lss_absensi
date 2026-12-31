@@ -71,6 +71,11 @@ class Attendance_record extends MY_Controller {
         }
 
 
+        if ($this->input->is_ajax_request()) {
+            $this->load->view('module/attendance_record/index', $data);
+            return;
+        }
+
 
         $this->load->view('templates/header', $data);
         $this->load->view('templates/sidemenu', $data);
