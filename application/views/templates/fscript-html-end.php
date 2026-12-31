@@ -160,7 +160,7 @@
             }
 
             const table = currentResults.querySelector('table');
-            if (table && window.jQuery && jQuery.fn.DataTable.isDataTable(table)) {
+            if (table && window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable(table)) {
               jQuery(table).DataTable().destroy();
             }
 
@@ -174,7 +174,7 @@
             });
 
             const refreshedTable = currentResults.querySelector('table');
-            if (refreshedTable && window.jQuery) {
+            if (refreshedTable && window.jQuery && jQuery.fn.DataTable) {
               const tableOptions = {
                 ordering: false,
                 scrollX: true,
