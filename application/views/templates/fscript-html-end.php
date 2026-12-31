@@ -148,9 +148,18 @@
               headers: { 'X-Requested-With': 'XMLHttpRequest' },
               credentials: 'same-origin'
             });
-            if (!response.ok) throw new Error('Pencarian gagal. Silakan coba lagi.');
-
             const html = await response.text();
+            if (!response.ok) {
+              let message = `Pencarian gagal (HTTP ${response.status}).`;
+              try {
+                const errorResponse = JSON.parse(html);
+                if (errorResponse.message) message = errorResponse.message;
+              } catch (parseError) {
+                if (html.trim()) message += ` ${html.trim().slice(0, 300)}`;
+              }
+              throw new Error(message);
+            }
+
             const parsedDocument = new DOMParser().parseFromString(html, 'text/html');
             const newForm = parsedDocument.querySelector('.attendance-filter-form, .attendance-record-filter-form');
             const newResults = parsedDocument.querySelector('.card-datatable');

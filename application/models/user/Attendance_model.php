@@ -462,7 +462,7 @@ WHERE b.pegawai_id = '100'
         $query = str_replace('a.tanggal_mulai_kerja', 'a.startWorkingAt AS tanggal_mulai_kerja', $query);
         $query = str_replace(
             "(a.endWorkingAt IS NULL OR DATE(a.endWorkingAt) >= '$tgl')",
-            "(NULLIF(TRIM(a.endWorkingAt), '') IS NULL OR a.endWorkingAt = '0000-00-00' OR DATE(a.endWorkingAt) >= $attendanceDate)",
+            "(NULLIF(TRIM(a.endWorkingAt), '') IS NULL OR DATE(a.endWorkingAt) >= $attendanceDate)",
             $query
         );
         $query .= " AND (NULLIF(TRIM(a.startWorkingAt), '') IS NULL OR DATE(a.startWorkingAt) <= $attendanceDate)";

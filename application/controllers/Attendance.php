@@ -104,10 +104,20 @@ class Attendance extends MY_Controller {
         $data['key'] = $this->input->get('keyword');
 
         $companyId = $this->session->userdata('company_id');
-
-        $data['divisions'] = $this->db->query("select * from divisions where company_id = ?",[$companyId])->result_array();
-        
-        $data['datas']  = $this->att->getByFilter($data['today'],'n',false,$filter);
+        try {
+            $data['divisions'] = $this->db->query("select * from divisions where company_id = ?", [$companyId])->result_array();
+            $data['datas'] = $this->att->getByFilter($data['today'], 'n', false, $filter);
+        } catch (Throwable $error) {
+            log_message('error', 'Attendance filter failed: ' . $error->getMessage());
+            if ($this->input->is_ajax_request()) {
+                $this->output
+                    ->set_status_header(500)
+                    ->set_content_type('application/json')
+                    ->set_output(json_encode(['message' => 'Terjadi kesalahan saat memproses filter kehadiran. Silakan periksa log aplikasi.']));
+                return;
+            }
+            show_error('Terjadi kesalahan saat memproses filter kehadiran.', 500);
+        }
 
         if ($this->input->get('export') == 'excel') {
             $this->load->view('module/attendance/filter_excel', $data);
