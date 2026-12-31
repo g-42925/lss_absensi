@@ -248,7 +248,7 @@ class Salary_record extends MY_Controller
       $isKabisat = checkdate(2, 29, $tahun);
       $awalBulan = date('Y-m-01');
       $akhirBulan = date('Y-m-t');
-      $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true])->num_rows();
+      $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true, false])->num_rows();
           
       $basicIncome = $isFebruari ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 26) : $emp['salary'] / 26;
 
@@ -508,7 +508,7 @@ class Salary_record extends MY_Controller
       $isKabisat = checkdate(2, 29, $tahun);
       $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
       $akhirBulan = date('Y-m-t', strtotime($awalBulan));
-      $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true])->result_array();
+      $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true, false])->result_array();
       $basicIncome = $isFebruari ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 26) : $emp['salary'] / 26;
 
       $employees[$index]['totalPlus'] = array_sum(array_column($emp['plus'] ?? [], 'value'));
