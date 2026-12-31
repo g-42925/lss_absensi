@@ -33,6 +33,8 @@ class Salary_record extends MY_Controller
     $data['auth']       = authUser();
 
     $data['filter'] = date('m');
+    $data['year'] = (int) date('Y');
+    $data['years'] = [(int) date('Y'), (int) date('Y') - 1];
     $data['period'] = date('F Y');
 
     $thpGrandTotal = 0;
@@ -87,6 +89,10 @@ class Salary_record extends MY_Controller
         'month' => 'december'
       ],
     ];
+    $currentMonth = (int) date('n');
+    $data['months'] = array_values(array_filter($data['months'], function ($month) use ($currentMonth) {
+      return (int) $month['key'] >= max(1, $currentMonth - 1) && (int) $month['key'] <= $currentMonth;
+    }));
 
     $company = $this->session->userdata('company_id');
     $companyData = $this->db->query("select * from companies where id = ?", [$company])->row_array();
@@ -114,9 +120,9 @@ class Salary_record extends MY_Controller
     foreach ($employees as $index => $emp) {
       $awalBulan = date('Y-m-01');
       $akhirBulan = date('Y-m-t');
-      $deduction = $this->db->query("select * from salary_deduction where employee_id = $emp[pegawai_id] and date between '$awalBulan' and '$akhirBulan'")->result_array();
+      $deduction = $this->db->query("select * from salary_deduction where employee_id = ? and date between ? and ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan])->result_array();
       $employees[$index]['deduction'] = $deduction;
-      $penalties = $this->db->query("SELECT * FROM warning WHERE MONTH(expired) >= {$data['filter']} AND employeeId = $emp[pegawai_id]")->result_array();
+      $penalties = $this->db->query("SELECT * FROM warning WHERE YEAR(expired) = ? AND MONTH(expired) >= ? AND employeeId = ?", [$data['year'], $data['filter'], $emp['pegawai_id']])->result_array();
       $employees[$index]['penalties'] = $penalties;
     }
 
@@ -279,7 +285,20 @@ class Salary_record extends MY_Controller
     $this->load->view('templates/fscript-html-end', $data);
   }
 
-  public function filter($month){
+  public function filter($month, $year = null){
+
+    $currentYear = (int) date('Y');
+    $year = ($year === null || $year === '') ? $currentYear : (int) $year;
+    $month = ctype_digit((string) $month) ? (int) $month : 0;
+    $currentMonth = (int) date('n');
+    $minimumMonth = ($year === $currentYear) ? max(1, $currentMonth - 1) : 1;
+
+    if (!in_array($year, [$currentYear, $currentYear - 1], true)
+      || $month < $minimumMonth
+      || $month > (($year === $currentYear) ? $currentMonth : 12)) {
+      redirect('salary_record/filter/' . $currentMonth . '/' . $currentYear);
+      return;
+    }
 
     $data['htmlpagejs'] = 'none';
     $data['nmenu']      = 'Rekap Gaji';
@@ -288,8 +307,10 @@ class Salary_record extends MY_Controller
     $data['auth']       = authUser();
 
     $data['filter'] = $month;
+    $data['year'] = $year;
+    $data['years'] = [$currentYear, $currentYear - 1];
 
-    $data['period'] = date('F Y', strtotime(date('Y') . '-' . $month . '-01'));
+    $data['period'] = date('F Y', strtotime(sprintf('%04d-%02d-01', $year, $month)));
 
     $thpGrandTotal = 0;
 
@@ -343,14 +364,20 @@ class Salary_record extends MY_Controller
         'month' => 'december'
       ],
     ];
+    if ($year === $currentYear) {
+      $data['months'] = array_values(array_filter($data['months'], function ($availableMonth) use ($currentMonth) {
+        return (int) $availableMonth['key'] >= max(1, $currentMonth - 1)
+          && (int) $availableMonth['key'] <= $currentMonth;
+      }));
+    }
 
     $company = $this->session->userdata('company_id');
     $companyData = $this->db->query("select * from companies where id = ?", [$company])->row_array();
     $spPolicy = $companyData['sp_deduction_policy'] ?? 'tiap_bulan';
 
 
-    $awalBulan = date('Y-m-01', strtotime(sprintf('%04d-%02d-01', date('Y'), $month)));
-    $akhirBulan = date('Y-m-t', strtotime(sprintf('%04d-%02d-01', date('Y'), $month)));
+    $awalBulan = date('Y-m-01', strtotime(sprintf('%04d-%02d-01', $year, $month)));
+    $akhirBulan = date('Y-m-t', strtotime(sprintf('%04d-%02d-01', $year, $month)));
 
     $employees = $this->db->query(
       "SELECT * FROM m_pegawai 
@@ -361,11 +388,11 @@ class Salary_record extends MY_Controller
     )->result_array();
 
     foreach ($employees as $index => $emp) {
-      $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month));
-      $akhirBulan = date('Y-m-t', strtotime(date('Y') . '-' . $month));
-      $deduction = $this->db->query("select * from salary_deduction where employee_id = $emp[pegawai_id] and date between '$awalBulan' and '$akhirBulan'")->result_array();
+      $awalBulan = date('Y-m-01', strtotime(sprintf('%04d-%02d-01', $year, $month)));
+      $akhirBulan = date('Y-m-t', strtotime(sprintf('%04d-%02d-01', $year, $month)));
+      $deduction = $this->db->query("select * from salary_deduction where employee_id = ? and date between ? and ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan])->result_array();
       $employees[$index]['deduction'] = $deduction;
-      $penalties = $this->db->query("SELECT * FROM warning WHERE MONTH(expired) >= {$data['filter']} AND employeeId = $emp[pegawai_id]")->result_array();
+      $penalties = $this->db->query("SELECT * FROM warning WHERE YEAR(expired) = ? AND MONTH(expired) >= ? AND employeeId = ?", [$year, $data['filter'], $emp['pegawai_id']])->result_array();
       $employees[$index]['penalties'] = $penalties;
     }
 
@@ -427,8 +454,8 @@ class Salary_record extends MY_Controller
     }
 
     foreach ($employees as $index => $emp) {
-      $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
-      $akhirBulan = date('Y-m-t', strtotime(date('Y') . '-' . $month . '-01'));
+      $awalBulan = date('Y-m-01', strtotime(sprintf('%04d-%02d-01', $year, $month)));
+      $akhirBulan = date('Y-m-t', strtotime(sprintf('%04d-%02d-01', $year, $month)));
       $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true])->result_array();
       $absences = $this->db->query("select * from tx_absensi where pegawai_id = ? and tanggal_absen between ? and ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan])->result_array();
       foreach ($this->db->query("select * from allowance a join employee_allowance ea on a.allowance_id = ea.allowance_id where a.company_id = ? and ea.employee_id = ? and ea.payroll_period = ?", [$company, $emp['pegawai_id'], $awalBulan])->result_array() as $idx => $a) {
@@ -481,7 +508,7 @@ class Salary_record extends MY_Controller
     }
 
     foreach ($employees as $index => $emp) {
-      $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
+      $awalBulan = date('Y-m-01', strtotime(sprintf('%04d-%02d-01', $year, $month)));
       $akhirBulan = date('Y-m-t 23:59:59', strtotime($awalBulan));
 
       foreach ($this->db->query("select * from reimburse_claim where employee_id = ? and Date(date) between ? and ? and status = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, 'approved'])->result_array() as $idx => $rmb) {
@@ -503,10 +530,10 @@ class Salary_record extends MY_Controller
 
       
       $bulan = $month; // 1-12
-      $tahun = date('Y');
+      $tahun = $year;
       $isFebruari = $bulan == 2;
       $isKabisat = checkdate(2, 29, $tahun);
-      $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
+      $awalBulan = date('Y-m-01', strtotime(sprintf('%04d-%02d-01', $year, $month)));
       $akhirBulan = date('Y-m-t', strtotime($awalBulan));
       $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ? and isAlpha = ?", [$emp['pegawai_id'], $awalBulan, $akhirBulan, true, false])->result_array();
       $basicIncome = $isFebruari ? ($isKabisat ? $emp['salary'] / 24 : $emp['salary'] / 26) : $emp['salary'] / 26;
@@ -548,16 +575,23 @@ class Salary_record extends MY_Controller
     $data['namalabel']  = $data['title'];
     $data['auth']       = authUser();
 
+    $currentYear = (int) date('Y');
+    $year = $this->input->get('year') !== null ? (int) $this->input->get('year') : $currentYear;
+    $monthNumber = ctype_digit((string) $month) ? (int) $month : 0;
+    if ($monthNumber < 1 || $monthNumber > 12 || !in_array($year, [$currentYear, $currentYear - 1], true)) {
+      show_404();
+      return;
+    }
+    $month = $monthNumber;
+
     $company = $this->session->userdata('company_id');
 
     if ($empId === 'selected') {
       $employeeIds = array_values(array_unique(array_filter(array_map('intval', (array) $this->input->post('employee_ids')), function ($id) {
         return $id > 0;
       })));
-      $monthNumber = ctype_digit((string) $month) ? (int) $month : 0;
-
-      if ($monthNumber < 1 || $monthNumber > 12 || empty($employeeIds)) {
-        redirect('salary_record/filter/' . max(1, min(12, $monthNumber)));
+      if (empty($employeeIds)) {
+        redirect('salary_record/filter/' . $month . '/' . $year);
         return;
       }
 
@@ -571,8 +605,8 @@ class Salary_record extends MY_Controller
         return;
       }
 
-      $data['slipUrls'] = array_map(function ($employee) use ($monthNumber) {
-        return site_url('salary_record/slip/' . $monthNumber . '/' . (int) $employee['pegawai_id']) . '?embed=1';
+      $data['slipUrls'] = array_map(function ($employee) use ($month, $year) {
+        return site_url('salary_record/slip/' . $month . '/' . (int) $employee['pegawai_id']) . '?year=' . $year . '&embed=1';
       }, $employees);
       $data['title'] = 'Cetak Slip Gaji';
       $this->load->view('module/salary_record/slip_batch', $data);
@@ -583,7 +617,7 @@ class Salary_record extends MY_Controller
 
     $employee = $this->db->query("select * from m_pegawai where company_id = $company and pegawai_id = $empId")->row_array();
 
-    $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
+    $awalBulan = date('Y-m-01', strtotime(sprintf('%04d-%02d-01', $year, $month)));
     $akhirBulan = date('Y-m-01', strtotime($awalBulan . ' +1 month'));
 
 
@@ -598,7 +632,7 @@ class Salary_record extends MY_Controller
   $akhirBulan
 ])->result_array();
 
-    $penalties = $this->db->query("select * from warning where MONTH(expired) >= {$month} and employeeId = $employee[pegawai_id]")->result_array();
+    $penalties = $this->db->query("select * from warning where YEAR(expired) = ? and MONTH(expired) >= ? and employeeId = ?", [$year, $month, $employee['pegawai_id']])->result_array();
 
     $employee['deduction'] = $deduction;
     $employee['penalties'] = $penalties;
@@ -629,7 +663,6 @@ class Salary_record extends MY_Controller
         $sick += $d['amount'];
       }
     }
-
     foreach ($employee['penalties'] as $idx => $p) {
       $penalty += $p['penalty'];
     }
@@ -669,7 +702,7 @@ class Salary_record extends MY_Controller
       }
     }
 
-    $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
+    $awalBulan = date('Y-m-01', strtotime(sprintf('%04d-%02d-01', $year, $month)));
     $akhirBulan = date('Y-m-t', strtotime($awalBulan));
     $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ?", [$employee['pegawai_id'], $awalBulan, $akhirBulan, true])->result_array();
     $absences = $this->db->query("select * from tx_absensi where pegawai_id = ? and tanggal_absen between ? and ?", [$employee['pegawai_id'], $awalBulan, $akhirBulan])->result_array();
@@ -714,7 +747,7 @@ class Salary_record extends MY_Controller
       }
     }
 
-    $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
+    $awalBulan = date('Y-m-01', strtotime(sprintf('%04d-%02d-01', $year, $month)));
     $akhirBulan = date('Y-m-t 23:59:59', strtotime($awalBulan));
     foreach ($this->db->query("select * from reimburse_claim where employee_id = ? and date between ? and ? and status = ?", [$employee['pegawai_id'], $awalBulan, $akhirBulan, 'approved'])->result_array() as $idx => $rmb) {
       $reimburse = $this->db->query("select * from reimburse where reimburse_id = ?", [$rmb['reimburse_id']])->row_array();
@@ -729,10 +762,10 @@ class Salary_record extends MY_Controller
     }
 
     $bulan = $month; // 1-12
-    $tahun = date('Y');
+    $tahun = $year;
     $isFebruari = $bulan == 2;
     $isKabisat = checkdate(2, 29, $tahun);
-    $awalBulan = date('Y-m-01', strtotime(date('Y') . '-' . $month . '-01'));
+    $awalBulan = date('Y-m-01', strtotime(sprintf('%04d-%02d-01', $year, $month)));
     $akhirBulan = date('Y-m-t', strtotime($awalBulan));
     $recap = $this->db->query("select * from recap where employee_id = ? and date between ? and ? and required = ?", [$employee['pegawai_id'], $awalBulan, $akhirBulan, true])->num_rows();
     $basicIncome = $isFebruari ? ($isKabisat ? $employee['salary'] / 24 : $employee['salary'] / 26) : $employee['salary'] / 26;
@@ -749,7 +782,6 @@ class Salary_record extends MY_Controller
     $employee['thp'] = ($income + array_sum(array_column($employee['plus'] ?? [], 'value'))) - array_sum(array_column($employee['minus'] ?? [], 'value'));
 
     $data['emp'] = $employee;
-
     $data['cmp'] = $this->db->query("select * from companies where id = ?", [$company])->row_array();
     $data['pst'] = $this->db->query("select * from position where id = ?", [$employee['position_id']])->row_array();
 

@@ -16,9 +16,14 @@
         <button type="submit" form="selectedSlipsForm" id="printSelectedSlips" disabled class="mr-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow disabled:cursor-not-allowed disabled:opacity-50">
           Cetak Slip Terpilih (<span id="selectedSlipCount">0</span>)
         </button>
-        <select onchange="filter(this.value)" class="rounded-md border border-gray-200 px-4 py-2 text-sm">
+        <select id="salaryMonth" onchange="filter()" class="rounded-md border border-gray-200 px-4 py-2 text-sm">
           <?php foreach($months as $month): ?>
             <option <?= $filter == $month['key'] ? 'selected' : '' ?> value="<?= $month['key'] ?>"><?= $month['month'] ?></option>
+          <?php endforeach; ?>
+        </select>
+        <select id="salaryYear" onchange="filter()" class="rounded-md border border-gray-200 px-4 py-2 text-sm">
+          <?php foreach($years as $availableYear): ?>
+            <option value="<?= (int) $availableYear ?>" <?= (int) $year === (int) $availableYear ? 'selected' : '' ?>><?= (int) $availableYear ?></option>
           <?php endforeach; ?>
         </select>
         <button onclick="exportExcel()" class="rounded-md bg-black px-4 py-2 text-sm font-medium text-white shadow">
@@ -27,7 +32,7 @@
       </div>
     </div>
 
-    <form id="selectedSlipsForm" method="post" target="_blank" action="<?= base_url('salary_record/slip/'.$filter.'/selected') ?>"></form>
+    <form id="selectedSlipsForm" method="post" target="_blank" action="<?= base_url('salary_record/slip/'.$filter.'/selected?year='.$year) ?>"></form>
 
     <!-- Table -->
     <div class="overflow-x-auto rounded-md bg-white shadow">
@@ -155,7 +160,7 @@
                   <?= number_format($emp['thp']) ?>
               </td>
               <td class="px-4 py-4">
-                <a href="<?= base_url('salary_record/slip/'.$filter.'/'.$emp['pegawai_id']) ?>" class="">
+                <a href="<?= base_url('salary_record/slip/'.$filter.'/'.$emp['pegawai_id'].'?year='.$year) ?>" class="">
                   <i class="ti ti-checklist"></i>
                 </a>
               </td>
@@ -194,11 +199,19 @@
     updateSelectedSlips();
   });
 
-  function filter(month){
-    window.location.href = "<?= base_url('salary_record/filter/') ?>" + month;
+  function filter(){
+    let month = parseInt(document.getElementById('salaryMonth').value, 10);
+    const year = parseInt(document.getElementById('salaryYear').value, 10);
+    const currentYear = <?= (int) date('Y') ?>;
+    const currentMonth = <?= (int) date('n') ?>;
+    if (year === currentYear && (month < Math.max(1, currentMonth - 1) || month > currentMonth)) {
+      month = currentMonth;
+    }
+    window.location.href = "<?= base_url('salary_record/filter/') ?>" + month + "/" + year;
   }
   function exportExcel(){
-    let month = document.querySelector('select').value;
-    window.location.href = "<?= base_url('salary_record/filter/') ?>" + month + "?export=excel";
+    const month = document.getElementById('salaryMonth').value;
+    const year = document.getElementById('salaryYear').value;
+    window.location.href = "<?= base_url('salary_record/filter/') ?>" + month + "/" + year + "?export=excel";
   }
 </script>
